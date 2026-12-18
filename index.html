@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OSRS Next Best Upgrade — Old School Progression Planner</title>
+  <title>OSRS Next Best Upgrade — Live Hiscores &amp; GE Progression Planner</title>
   <style>
     :root {
       --stone-bg: #1c1916;
@@ -47,13 +47,13 @@
       border-right: 2px solid var(--bevel-light);
       border-bottom: 2px solid var(--bevel-light);
     }
-    .wrap { max-width: 1120px; margin: 22px auto 60px; padding: 20px; }
+    .wrap { max-width: 1140px; margin: 22px auto 60px; padding: 20px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
-      gap: 12px; padding: 14px 18px; margin-bottom: 18px;
+      gap: 12px; padding: 14px 18px; margin-bottom: 16px;
     }
     h1 {
-      margin: 0; font-size: 1.7rem; color: var(--orange);
+      margin: 0; font-size: 1.65rem; color: var(--orange);
       text-shadow: 2px 2px 0 #000; letter-spacing: 0.4px;
     }
     .sub { font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-size: 0.88rem; }
@@ -61,18 +61,30 @@
       background: var(--crimson); color: var(--yellow); font-weight: 700;
       padding: 7px 16px; border: 2px solid #0e0c0a;
       box-shadow: inset 0 2px 0 #c4342a, inset 0 -2px 0 #540e0c;
-      text-shadow: 1px 1px 0 #000; font-size: 0.86rem;
+      text-shadow: 1px 1px 0 #000; font-size: 0.84rem;
     }
+    .lookup-bar {
+      display: grid; grid-template-columns: 1fr 180px 210px; gap: 10px;
+      padding: 12px 14px; margin-bottom: 16px; align-items: center;
+    }
+    @media (max-width: 720px) { .lookup-bar { grid-template-columns: 1fr; } }
+    .player-strip {
+      display: none; padding: 10px 14px; margin-bottom: 16px;
+      font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.88rem;
+    }
+    .player-strip.visible { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
+    .p-stat { color: var(--muted); }
+    .p-stat b { color: var(--yellow); }
     .grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
     .card { padding: 16px; }
     .card h2 {
-      margin: 0 0 12px; font-size: 1.08rem; color: var(--orange);
+      margin: 0 0 12px; font-size: 1.06rem; color: var(--orange);
       text-shadow: 1px 1px 0 #000; border-bottom: 1px solid #574b3c; padding-bottom: 6px;
     }
     label {
       display: block; font-family: "Segoe UI", system-ui, sans-serif;
-      font-size: 0.8rem; color: var(--muted); margin: 9px 0 3px; text-transform: uppercase;
+      font-size: 0.78rem; color: var(--muted); margin: 8px 0 3px; text-transform: uppercase;
     }
     input, select, textarea {
       width: 100%; background: var(--panel-inset); color: var(--yellow);
@@ -80,15 +92,16 @@
       border-bottom-color: var(--bevel-light);
       padding: 7px 9px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.92rem;
     }
-    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     button {
-      margin-top: 12px; width: 100%; padding: 10px 14px; cursor: pointer;
-      font-family: Georgia, serif; font-weight: 700; font-size: 0.96rem;
+      width: 100%; padding: 9px 14px; cursor: pointer;
+      font-family: Georgia, serif; font-weight: 700; font-size: 0.94rem;
       background: var(--crimson); color: var(--yellow); text-shadow: 1px 1px 0 #000;
       border-top: 2px solid #c4342a; border-left: 2px solid #c4342a;
       border-right: 2px solid #540e0c; border-bottom: 2px solid #540e0c;
     }
     button:hover { filter: brightness(1.12); }
+    button.mt { margin-top: 10px; }
     button.secondary {
       background: var(--panel-dark); color: var(--orange);
       border-top-color: var(--bevel-light); border-left-color: var(--bevel-light);
@@ -107,15 +120,17 @@
     }
     .slot img { max-width: 38px; max-height: 38px; image-rendering: pixelated; }
     .u-main { flex: 1; }
-    .u-title { font-weight: 700; font-size: 1.04rem; color: var(--yellow); text-shadow: 1px 1px 0 #000; }
-    .u-meta { font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-size: 0.83rem; margin-top: 2px; }
+    .u-title { font-weight: 700; font-size: 1.03rem; color: var(--yellow); text-shadow: 1px 1px 0 #000; }
+    .u-meta { font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
     .u-why { font-family: "Segoe UI", system-ui, sans-serif; margin-top: 5px; font-size: 0.88rem; color: var(--white); }
-    .u-score { text-align: right; min-width: 112px; font-family: "Segoe UI", system-ui, sans-serif; }
+    .u-score { text-align: right; min-width: 116px; font-family: "Segoe UI", system-ui, sans-serif; }
     .badge {
-      display: inline-block; padding: 2px 8px; font-size: 0.76rem; font-weight: 700;
+      display: inline-block; padding: 2px 8px; font-size: 0.75rem; font-weight: 700;
       background: var(--panel-inset); color: var(--orange); border: 1px solid var(--bevel-light);
     }
-    .price { font-weight: 700; color: var(--green); margin-top: 6px; font-size: 0.95rem; text-shadow: 1px 1px 0 #000; }
+    .badge.done { color: var(--green); border-color: var(--green); }
+    .price { font-weight: 700; color: var(--green); margin-top: 6px; font-size: 0.94rem; text-shadow: 1px 1px 0 #000; }
+    .err { color: var(--red); font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.86rem; margin-top: 6px; }
     footer {
       margin-top: 16px; text-align: center; font-family: "Segoe UI", system-ui, sans-serif;
       font-size: 0.82rem; color: var(--muted);
@@ -127,115 +142,178 @@
     <header class="inset">
       <div>
         <h1>OLD SCHOOL NEXT BEST UPGRADE</h1>
-        <div class="sub">Smart Main &amp; Ironman Progression Planner • Live RuneLite / OSRS Wiki GE Prices</div>
+        <div class="sub">Auto-fetches Official OSRS Hiscores + Boss KCs + Live RuneLite GE Prices</div>
       </div>
       <div class="ribbon" id="geStatus">LOADING LIVE GE...</div>
     </header>
 
+    <div class="lookup-bar inset">
+      <input id="rsnInput" type="text" placeholder="Enter your OSRS Username (e.g. Woox, Zezima)..." maxlength="16" />
+      <select id="mode">
+        <option value="main">Main Account</option>
+        <option value="ironman">Ironman / GIM</option>
+        <option value="hcim">Hardcore Ironman</option>
+        <option value="uim">Ultimate Ironman</option>
+      </select>
+      <button id="btnFetch">Fetch Live Hiscores</button>
+    </div>
+    <div id="lookupErr" class="err" style="display:none; margin-bottom:12px;"></div>
+
+    <div id="playerStrip" class="player-strip inset"></div>
+
     <div class="grid">
       <div class="card inset">
-        <h2>1. Account Stats &amp; RuneLite Sync</h2>
-        <label>Account Mode</label>
-        <select id="mode">
-          <option value="main">Main Account (GE + GP/hr ROI)</option>
-          <option value="ironman">Ironman / GIM (Hours-to-Drop ROI)</option>
-        </select>
-
+        <h2>1. Skills &amp; Bank Sync</h2>
         <div class="row2">
           <div><label>Attack</label><input id="atk" type="number" value="78" min="1" max="99" /></div>
           <div><label>Strength</label><input id="str" type="number" value="82" min="1" max="99" /></div>
+          <div><label>Defence</label><input id="def" type="number" value="75" min="1" max="99" /></div>
           <div><label>Ranged</label><input id="rng" type="number" value="80" min="1" max="99" /></div>
           <div><label>Magic</label><input id="mag" type="number" value="78" min="1" max="99" /></div>
           <div><label>Prayer</label><input id="pry" type="number" value="70" min="1" max="99" /></div>
           <div><label>Construction</label><input id="con" type="number" value="65" min="1" max="99" /></div>
+          <div><label>Slayer</label><input id="sly" type="number" value="72" min="1" max="99" /></div>
         </div>
 
         <label>Cash Stack (Millions GP — Main mode)</label>
         <input id="cashM" type="number" value="25" min="0" step="1" />
 
-        <label>Paste RuneLite Plugin JSON (1-Click Sync)</label>
-        <textarea id="rlJson" rows="3" placeholder='{"mode":"ironman","skills":{"Attack":82,"Ranged":85,"Prayer":74,"Construction":70},"ownedIds":[26219]}'></textarea>
+        <label>Optional: Paste RuneLite Plugin JSON (auto-hides owned gear)</label>
+        <textarea id="rlJson" rows="2" placeholder='{"mode":"ironman","skills":{"Attack":82},"ownedIds":[26219]}'></textarea>
         <button class="secondary" id="btnImport">Import RuneLite JSON</button>
-        <button id="btnCalc">Calculate Next Best Upgrades</button>
+        <button class="mt" id="btnCalc">Recalculate Upgrades</button>
       </div>
 
       <div class="card inset">
-        <h2>2. Top Ranked Upgrades &amp; Grinds</h2>
+        <h2>2. Your Top Ranked Next Upgrades &amp; Grinds</h2>
         <div id="results"></div>
       </div>
     </div>
 
     <footer>
-      100% Jagex &amp; RuneLite Plugin Hub compliant • Powered by OSRS Wiki Real-Time Prices API
+      100% Jagex &amp; RuneLite compliant • Official OSRS Hiscores + OSRS Wiki Real-Time GE API
     </footer>
   </div>
 
   <script>
     const UPGRADES = [
       {
+        id: "firecape", name: "Fire Cape (TzTok-Jad — Fight Caves)",
+        itemId: null, icon: "Fire_cape.png", staticGp: 500_000, ironHours: 2, impact: 93,
+        req: s => s.Ranged >= 70 && s.Prayer >= 43,
+        autoDone: (s, kcs) => (kcs["TzTok-Jad"] || 0) >= 1 || (kcs["TzKal-Zuk"] || 0) >= 1,
+        why: "Free BiS melee cape until Inferno (+4 Melee Strength). Mandatory milestone for every account."
+      },
+      {
+        id: "assembler", name: "Ava's Assembler (Vorkath Head — DS2)",
+        itemId: null, icon: "Ava's_assembler.png", staticGp: 1_000_000, ironHours: 4, impact: 92,
+        req: s => s.Ranged >= 75,
+        autoDone: (s, kcs) => (kcs["Vorkath"] || 0) >= 50,
+        why: "+2 Ranged Strength & 80% ammo save. Guaranteed drop by 50 Vorkath KC."
+      },
+      {
         id: "con83", name: "83 Construction (Maxed POH: Ornate Pool + Fairy Ring)",
         itemId: null, icon: "Construction_icon.png", staticGp: 18_000_000, ironHours: 14, impact: 96,
-        req: s => s.Construction < 83,
+        req: s => true,
+        autoDone: (s) => s.Construction >= 83,
         why: "Permanent 15-25% speed boost to EVERY boss trip, slayer task, and clue scroll on your account."
       },
       {
+        id: "occult", name: "Occult Necklace (93 Slayer / GE)",
+        itemId: 12002, icon: "Occult_necklace.png", staticGp: 600_000, ironHours: 12, impact: 87,
+        req: s => s.Magic >= 70,
+        autoDone: () => false,
+        why: "+5% Magic damage for under 1M gp — highest DPS-per-GP upgrade in Old School RuneScape."
+      },
+      {
         id: "fang", name: "Osmumten's Fang (ToA / High-Def Melee BiS)",
-        itemId: 26219, icon: "Osmumten's_fang.png", staticGp: 16_000_000, ironHours: 24, impact: 94,
-        req: s => s.Attack >= 75,
+        itemId: 26219, icon: "Osmumten's_fang.png", staticGp: 16_000_000, ironHours: 24, impact: 95,
+        req: s => s.Attack >= 82,
+        autoDone: () => false,
         why: "Double accuracy roll shreds high-defense bosses (ToA, Vorkath, Bandos, Slayer). Best GP-per-DPS melee weapon."
       },
       {
         id: "rigour", name: "Rigour (Dexterous Prayer Scroll — 74 Prayer)",
-        itemId: 21034, icon: "Dexterous_prayer_scroll.png", staticGp: 22_000_000, ironHours: 38, impact: 95,
-        req: s => s.Ranged >= 75,
+        itemId: 21034, icon: "Dexterous_prayer_scroll.png", staticGp: 22_000_000, ironHours: 38, impact: 96,
+        req: s => s.Ranged >= 75 && s.Prayer >= 74,
+        autoDone: () => false,
         why: "+23% Ranged damage & +20% accuracy permanently. Bigger DPS jump than 100M+ in ranged armor."
+      },
+      {
+        id: "blowpipe", name: "Toxic Blowpipe (Zulrah)",
+        itemId: 12926, icon: "Toxic_blowpipe.png", staticGp: 4_000_000, ironHours: 18, impact: 85,
+        req: s => s.Ranged >= 75,
+        autoDone: () => false,
+        why: "Unbeatable 2-tick DPS on low-defense targets, Fight Caves, ToA monkeys, and healing specs."
+      },
+      {
+        id: "lightbearer", name: "Lightbearer Ring (2x Special Attack Regen)",
+        itemId: 25975, icon: "Lightbearer.png", staticGp: 3_500_000, ironHours: 16, impact: 88,
+        req: s => s.Attack >= 70 || s.Ranged >= 75,
+        autoDone: () => false,
+        why: "Doubles spec regeneration everywhere — game-changing in ToA, slayer, and skilling specs."
+      },
+      {
+        id: "anguish", name: "Necklace of Anguish (Demonic Gorillas)",
+        itemId: 19547, icon: "Necklace_of_anguish.png", staticGp: 18_000_000, ironHours: 16, impact: 86,
+        req: s => s.Ranged >= 75,
+        autoDone: () => false,
+        why: "+5 Ranged Strength & +15 Ranged Accuracy — mandatory BiS amulet for every ranged setup."
+      },
+      {
+        id: "torture", name: "Amulet of Torture (Rancour Path)",
+        itemId: 19553, icon: "Amulet_of_torture.png", staticGp: 16_000_000, ironHours: 16, impact: 80,
+        req: s => s.Attack >= 75,
+        autoDone: () => false,
+        why: "Strong melee accuracy + strength upgrade that upgrades into BiS Amulet of Rancour."
+      },
+      {
+        id: "dwh", name: "Dragon Warhammer (Defense Reduction Spec)",
+        itemId: 13576, icon: "Dragon_warhammer.png", staticGp: 22_000_000, ironHours: 40, impact: 88,
+        req: s => s.Attack >= 60,
+        autoDone: () => false,
+        why: "30% boss defense reduction unlocks team & solo CoX, ToB, and Corporeal Beast."
       },
       {
         id: "bowfa", name: "Bow of Faerdhinen + Crystal Armour (Corrupted Gauntlet)",
         itemId: 25865, icon: "Bow_of_faerdhinen_(c).png", staticGp: 135_000_000, ironHours: 65, impact: 98,
         req: s => s.Ranged >= 80,
+        autoDone: () => false,
         why: "Unlocks efficient GWD, ToA 300+, CoX, Inferno, and Muspah without needing a 1.5B Twisted Bow."
       },
       {
-        id: "blowpipe", name: "Toxic Blowpipe (Zulrah)",
-        itemId: 12926, icon: "Toxic_blowpipe.png", staticGp: 4_000_000, ironHours: 18, impact: 84,
-        req: s => s.Ranged >= 75,
-        why: "Unbeatable 2-tick DPS on low-defense targets, Fight Caves, ToA monkeys, and healing specs."
+        id: "inferno", name: "Infernal Cape (TzKal-Zuk — The Inferno)",
+        itemId: null, icon: "Infernal_cape.png", staticGp: 5_000_000, ironHours: 35, impact: 97,
+        req: s => s.Ranged >= 90 && s.Magic >= 94 && s.Prayer >= 77,
+        autoDone: (s, kcs) => (kcs["TzKal-Zuk"] || 0) >= 1,
+        why: "Ultimate BiS melee cape (+8 Melee Strength) and peak OSRS PvM achievement."
       },
       {
-        id: "occult", name: "Occult Necklace (93 Slayer / GE)",
-        itemId: 12002, icon: "Occult_necklace.png", staticGp: 600_000, ironHours: 12, impact: 86,
-        req: s => s.Magic >= 70,
-        why: "+5% Magic damage for under 1M gp — highest DPS-per-GP upgrade in Old School RuneScape."
-      },
-      {
-        id: "torture", name: "Amulet of Torture (Rancour Path)",
-        itemId: 19553, icon: "Amulet_of_torture.png", staticGp: 16_000_000, ironHours: 16, impact: 79,
-        req: s => s.Attack >= 75,
-        why: "Strong melee accuracy + strength upgrade that scales directly into Amulet of Rancour later."
-      },
-      {
-        id: "anguish", name: "Necklace of Anguish (Demonic Gorillas)",
-        itemId: 19547, icon: "Necklace_of_anguish.png", staticGp: 18_000_000, ironHours: 16, impact: 85,
-        req: s => s.Ranged >= 75,
-        why: "+5 Ranged Strength & +15 Ranged Accuracy — mandatory BiS amulet for every ranged setup."
-      },
-      {
-        id: "dwh", name: "Dragon Warhammer (Defense Reduction)",
-        itemId: 13576, icon: "Dragon_warhammer.png", staticGp: 22_000_000, ironHours: 40, impact: 88,
-        req: s => s.Attack >= 60,
-        why: "30% boss defense reduction unlocks team & solo CoX, ToB, and Corporeal Beast."
+        id: "quiver", name: "Dizana's Quiver (Sol Heredit — Fortis Colosseum)",
+        itemId: null, icon: "Dizana's_quiver.png", staticGp: 5_000_000, ironHours: 25, impact: 96,
+        req: s => s.Ranged >= 90 && s.Attack >= 85 && s.Prayer >= 77,
+        autoDone: (s, kcs) => (kcs["Sol Heredit"] || 0) >= 1,
+        why: "BiS Ranged cape (+4 Ranged Strength, +18 Accuracy, dual ammo slot)."
       }
     ];
 
     let LIVE_PRICES = {};
     let OWNED_IDS = new Set();
+    let BOSS_KCS = {};
 
     function fmtGp(v) {
       if (v >= 1e9) return (v / 1e9).toFixed(2) + "B gp";
       if (v >= 1e6) return (v / 1e6).toFixed(1) + "M gp";
       if (v >= 1e3) return Math.round(v / 1e3) + "K gp";
       return v + " gp";
+    }
+
+    function calcCombat(s) {
+      const base = 0.25 * (s.Defence + s.Hitpoints + Math.floor(s.Prayer / 2));
+      const melee = 0.325 * (s.Attack + s.Strength);
+      const rng = 0.325 * Math.floor(s.Ranged * 1.5);
+      const mag = 0.325 * Math.floor(s.Magic * 1.5);
+      return Math.floor(base + Math.max(melee, rng, mag));
     }
 
     async function loadGE() {
@@ -250,16 +328,89 @@
       render();
     }
 
+    async function fetchHiscores() {
+      const rsn = document.getElementById("rsnInput").value.trim();
+      const mode = document.getElementById("mode").value;
+      const errEl = document.getElementById("lookupErr");
+      errEl.style.display = "none";
+      if (!rsn) {
+        errEl.textContent = "Please enter an OSRS username first.";
+        errEl.style.display = "block";
+        return;
+      }
+
+      const btn = document.getElementById("btnFetch");
+      btn.textContent = "Fetching...";
+      btn.disabled = true;
+      try {
+        const r = await fetch(`/api/hiscores?rsn=${encodeURIComponent(rsn)}&mode=${encodeURIComponent(mode)}`);
+        const data = await r.json();
+        if (!r.ok || data.error) {
+          throw new Error(data.error || `HTTP ${r.status}`);
+        }
+        const skillMap = {};
+        for (const sk of (data.skills || [])) {
+          skillMap[sk.name] = sk.level;
+        }
+        const fields = {
+          Attack: "atk", Strength: "str", Defence: "def", Ranged: "rng",
+          Magic: "mag", Prayer: "pry", Construction: "con", Slayer: "sly"
+        };
+        for (const [k, el] of Object.entries(fields)) {
+          if (skillMap[k]) document.getElementById(el).value = skillMap[k];
+        }
+
+        BOSS_KCS = {};
+        const topBosses = [];
+        for (const act of (data.activities || [])) {
+          if (act.score > 0) {
+            BOSS_KCS[act.name] = act.score;
+            if (!act.name.startsWith("Clue") && !act.name.startsWith("Bounty") && !act.name.startsWith("LMS") && !act.name.startsWith("PvP") && !act.name.startsWith("League") && !act.name.startsWith("Deadman") && !act.name.startsWith("Rifts") && !act.name.startsWith("Collections")) {
+              topBosses.push({ name: act.name, kc: act.score });
+            }
+          }
+        }
+        topBosses.sort((a, b) => b.kc - a.kc);
+
+        const cmb = calcCombat({
+          Attack: skillMap.Attack || 1, Strength: skillMap.Strength || 1,
+          Defence: skillMap.Defence || 1, Hitpoints: skillMap.Hitpoints || 10,
+          Ranged: skillMap.Ranged || 1, Magic: skillMap.Magic || 1, Prayer: skillMap.Prayer || 1
+        });
+        const total = skillMap.Overall || 0;
+        const clog = BOSS_KCS["Collections Logged"] || 0;
+        const bossTxt = topBosses.slice(0, 3).map(b => `${b.name}: ${b.kc.toLocaleString()}`).join(" • ") || "No ranked boss KCs yet";
+
+        const strip = document.getElementById("playerStrip");
+        strip.innerHTML = `
+          <div class="p-stat">Player: <b>${data.rsn}</b> (${mode.toUpperCase()})</div>
+          <div class="p-stat">Combat: <b>${cmb}</b> • Total: <b>${total.toLocaleString()}</b>${clog ? ` • CLog: <b>${clog}</b>` : ""}</div>
+          <div class="p-stat">Top Bosses: <b>${bossTxt}</b></div>
+        `;
+        strip.classList.add("visible");
+        render();
+      } catch (e) {
+        errEl.textContent = e.message;
+        errEl.style.display = "block";
+      } finally {
+        btn.textContent = "Fetch Live Hiscores";
+        btn.disabled = false;
+      }
+    }
+
     function render() {
       const mode = document.getElementById("mode").value;
+      const isIron = mode !== "main";
       const cash = (Number(document.getElementById("cashM").value) || 0) * 1_000_000;
       const skills = {
         Attack: Number(document.getElementById("atk").value) || 1,
         Strength: Number(document.getElementById("str").value) || 1,
+        Defence: Number(document.getElementById("def").value) || 1,
         Ranged: Number(document.getElementById("rng").value) || 1,
         Magic: Number(document.getElementById("mag").value) || 1,
         Prayer: Number(document.getElementById("pry").value) || 1,
         Construction: Number(document.getElementById("con").value) || 1,
+        Slayer: Number(document.getElementById("sly").value) || 1,
       };
 
       const scored = UPGRADES
@@ -267,42 +418,50 @@
         .map(u => {
           const lp = u.itemId && LIVE_PRICES[u.itemId] ? LIVE_PRICES[u.itemId].high : u.staticGp;
           const gp = lp || u.staticGp;
+          const done = u.autoDone ? u.autoDone(skills, BOSS_KCS) : false;
           const eligible = u.req(skills);
           let roi;
-          if (mode === "ironman") {
+          if (isIron) {
             roi = (u.impact * 10) / Math.sqrt(u.ironHours);
           } else {
             const affordBoost = gp <= cash ? 1.25 : (gp <= cash * 2.5 ? 1.0 : 0.72);
             roi = (u.impact * affordBoost) / Math.log10(Math.max(500_000, gp));
           }
-          if (!eligible) roi *= 0.6;
-          return { ...u, gp, eligible, roi };
+          if (!eligible) roi *= 0.55;
+          if (done) roi = -1;
+          return { ...u, gp, eligible, done, roi };
         })
         .sort((a, b) => b.roi - a.roi);
 
       const box = document.getElementById("results");
-      box.innerHTML = scored.map((u, idx) => `
-        <div class="upgrade-item inset">
+      let rank = 0;
+      box.innerHTML = scored.map(u => {
+        if (!u.done) rank += 1;
+        return `
+        <div class="upgrade-item inset" style="${u.done ? 'opacity:0.55;' : ''}">
           <div class="slot">
-            <img src="https://oldschool.runescape.wiki/images/${u.icon}" alt="${u.name}" onerror="this.remove();this.parentElement.textContent='#${idx+1}';" />
+            <img src="https://oldschool.runescape.wiki/images/${u.icon}" alt="${u.name}" onerror="this.remove();this.parentElement.textContent='${u.done ? 'OK' : '#' + rank}';" />
           </div>
           <div class="u-main">
-            <div class="u-title">#${idx + 1}  ${u.name}</div>
+            <div class="u-title">${u.done ? '✓ ' : '#' + rank + '  '}${u.name}</div>
             <div class="u-meta">
-              ${mode === "ironman" ? `Est. grind: ~${u.ironHours}h` : `Live GE cost: ${fmtGp(u.gp)}`}
+              ${isIron ? `Est. grind: ~${u.ironHours}h` : `Live GE cost: ${fmtGp(u.gp)}`}
               • Impact ${u.impact}/100
-              ${u.eligible ? "" : " • Train prerequisite skill first"}
+              ${u.done ? " • Unlocked (verified via Hiscores!)" : (u.eligible ? "" : " • Train prerequisite skill first")}
             </div>
             <div class="u-why">${u.why}</div>
           </div>
           <div class="u-score">
-            <span class="badge">ROI ${u.roi.toFixed(1)}</span>
-            <div class="price">${mode === "ironman" ? `~${u.ironHours} hrs` : fmtGp(u.gp)}</div>
+            <span class="badge ${u.done ? 'done' : ''}">${u.done ? 'UNLOCKED' : 'ROI ' + u.roi.toFixed(1)}</span>
+            <div class="price">${u.done ? 'Done' : (isIron ? `~${u.ironHours} hrs` : fmtGp(u.gp))}</div>
           </div>
         </div>
-      `).join("");
+      `;
+      }).join("");
     }
 
+    document.getElementById("btnFetch").addEventListener("click", fetchHiscores);
+    document.getElementById("rsnInput").addEventListener("keydown", e => { if (e.key === "Enter") fetchHiscores(); });
     document.getElementById("btnCalc").addEventListener("click", render);
     document.getElementById("mode").addEventListener("change", render);
     document.getElementById("btnImport").addEventListener("click", () => {
@@ -310,7 +469,7 @@
         const data = JSON.parse(document.getElementById("rlJson").value.trim());
         if (data.mode) document.getElementById("mode").value = data.mode;
         if (data.skills) {
-          const map = { Attack: "atk", Strength: "str", Ranged: "rng", Magic: "mag", Prayer: "pry", Construction: "con" };
+          const map = { Attack: "atk", Strength: "str", Defence: "def", Ranged: "rng", Magic: "mag", Prayer: "pry", Construction: "con", Slayer: "sly" };
           for (const [k, el] of Object.entries(map)) {
             if (data.skills[k]) document.getElementById(el).value = data.skills[k];
           }
