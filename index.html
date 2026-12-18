@@ -343,48 +343,72 @@
       btn.textContent = "Fetching...";
       btn.disabled = true;
       try {
-        const r = await fetch(`/api/hiscores?rsn=${encodeURIComponent(rsn)}&mode=${encodeURIComponent(mode)}`);
+        const womUrl = `https://api.wiseoldman.net/v2/players/${encodeURIComponent(rsn)}`;
+        let r = await fetch(womUrl);
+        if (r.status === 404) {
+          // Ask Wise Old Man to pull fresh from Jagex Hiscores
+          r = await fetch(womUrl, { method: "POST" });
+        }
         const data = await r.json();
-        if (!r.ok || data.error) {
-          throw new Error(data.error || `HTTP ${r.status}`);
-        }
-        const skillMap = {};
-        for (const sk of (data.skills || [])) {
-          skillMap[sk.name] = sk.level;
-        }
-        const fields = {
-          Attack: "atk", Strength: "str", Defence: "def", Ranged: "rng",
-          Magic: "mag", Prayer: "pry", Construction: "con", Slayer: "sly"
-        };
-        for (const [k, el] of Object.entries(fields)) {
-          if (skillMap[k]) document.getElementById(el).value = skillMap[k];
+        if (!r.ok || data.message) {
+          throw new Error(data.message || `Player "${rsn}" not found on OSRS Hiscores.`);
         }
 
+        // Auto-detect account type from Wise Old Man
+        const ptype = (data.type || "regular").toLowerCase();
+        if (ptype === "ironman") document.getElementById("mode").value = "ironman";
+        else if (ptype === "hardcore") document.getElementById("mode").value = "hcim";
+        else if (ptype === "ultimate") document.getElementById("mode").value = "uim";
+        else if (mode === "main") document.getElementById("mode").value = "main";
+
+        const snap = (data.latestSnapshot && data.latestSnapshot.data) || {};
+        const skillsObj = snap.skills || {};
+        const fields = {
+          attack: "atk", strength: "str", defence: "def", ranged: "rng",
+          magic: "mag", prayer: "pry", construction: "con", slayer: "sly"
+        };
+        for (const [k, el] of Object.entries(fields)) {
+          if (skillsObj[k] && skillsObj[k].level > 0) {
+            document.getElementById(el).value = skillsObj[k].level;
+          }
+        }
+
+        const bossAlias = {
+          tztok_jad: "TzTok-Jad",
+          tzkal_zuk: "TzKal-Zuk",
+          vorkath: "Vorkath",
+          sol_heredit: "Sol Heredit",
+          the_corrupted_gauntlet: "The Corrupted Gauntlet",
+          tombs_of_amascut: "Tombs of Amascut",
+          chambers_of_xeric: "Chambers of Xeric",
+          theatre_of_blood: "Theatre of Blood",
+          zulrah: "Zulrah",
+        };
         BOSS_KCS = {};
         const topBosses = [];
-        for (const act of (data.activities || [])) {
-          if (act.score > 0) {
-            BOSS_KCS[act.name] = act.score;
-            if (!act.name.startsWith("Clue") && !act.name.startsWith("Bounty") && !act.name.startsWith("LMS") && !act.name.startsWith("PvP") && !act.name.startsWith("League") && !act.name.startsWith("Deadman") && !act.name.startsWith("Rifts") && !act.name.startsWith("Collections")) {
-              topBosses.push({ name: act.name, kc: act.score });
-            }
+        for (const [bk, bv] of Object.entries(snap.bosses || {})) {
+          const kills = bv && bv.kills ? bv.kills : 0;
+          if (kills > 0) {
+            const nice = bossAlias[bk] || bk.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
+            BOSS_KCS[nice] = kills;
+            topBosses.push({ name: nice, kc: kills });
           }
         }
         topBosses.sort((a, b) => b.kc - a.kc);
 
-        const cmb = calcCombat({
-          Attack: skillMap.Attack || 1, Strength: skillMap.Strength || 1,
-          Defence: skillMap.Defence || 1, Hitpoints: skillMap.Hitpoints || 10,
-          Ranged: skillMap.Ranged || 1, Magic: skillMap.Magic || 1, Prayer: skillMap.Prayer || 1
+        const cmb = data.combatLevel || calcCombat({
+          Attack: (skillsObj.attack || {}).level || 1, Strength: (skillsObj.strength || {}).level || 1,
+          Defence: (skillsObj.defence || {}).level || 1, Hitpoints: (skillsObj.hitpoints || {}).level || 10,
+          Ranged: (skillsObj.ranged || {}).level || 1, Magic: (skillsObj.magic || {}).level || 1, Prayer: (skillsObj.prayer || {}).level || 1
         });
-        const total = skillMap.Overall || 0;
-        const clog = BOSS_KCS["Collections Logged"] || 0;
+        const total = (skillsObj.overall && skillsObj.overall.level) || 0;
+        const clog = (snap.activities && snap.activities.collections_logged && snap.activities.collections_logged.score) || 0;
         const bossTxt = topBosses.slice(0, 3).map(b => `${b.name}: ${b.kc.toLocaleString()}`).join(" • ") || "No ranked boss KCs yet";
 
         const strip = document.getElementById("playerStrip");
         strip.innerHTML = `
-          <div class="p-stat">Player: <b>${data.rsn}</b> (${mode.toUpperCase()})</div>
-          <div class="p-stat">Combat: <b>${cmb}</b> • Total: <b>${total.toLocaleString()}</b>${clog ? ` • CLog: <b>${clog}</b>` : ""}</div>
+          <div class="p-stat">Player: <b>${data.displayName || rsn}</b> (${ptype.toUpperCase()})</div>
+          <div class="p-stat">Combat: <b>${cmb}</b> • Total: <b>${total.toLocaleString()}</b>${clog > 0 ? ` • CLog: <b>${clog}</b>` : ""}</div>
           <div class="p-stat">Top Bosses: <b>${bossTxt}</b></div>
         `;
         strip.classList.add("visible");
