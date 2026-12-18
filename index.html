@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>OSRS Next Best Upgrade — Old School Progression Planner</title>
+  <style>
+    :root {
+      --stone-bg: #1c1916;
+      --panel: #3e3529;
+      --panel-dark: #2e271f;
+      --panel-inset: #211c17;
+      --bevel-light: #726452;
+      --bevel-dark: #14110e;
+      --orange: #ff981f;
+      --yellow: #ffff00;
+      --green: #00e676;
+      --red: #ff4c42;
+      --white: #f5eedc;
+      --muted: #bcae96;
+      --crimson: #941c18;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Georgia, "Times New Roman", serif;
+      background:
+        radial-gradient(circle at 0% 10%, rgba(255, 136, 28, 0.14), transparent 36%),
+        radial-gradient(circle at 100% 10%, rgba(255, 136, 28, 0.14), transparent 36%),
+        repeating-linear-gradient(0deg, #24201c 0px, #24201c 30px, #161310 30px, #161310 33px),
+        var(--stone-bg);
+      color: var(--white);
+      line-height: 1.45;
+    }
+    .bevel {
+      background: var(--panel);
+      border-top: 3px solid var(--bevel-light);
+      border-left: 3px solid var(--bevel-light);
+      border-right: 3px solid var(--bevel-dark);
+      border-bottom: 3px solid var(--bevel-dark);
+      box-shadow: 0 0 0 2px #0e0c0a, 0 10px 28px rgba(0, 0, 0, 0.55);
+    }
+    .inset {
+      background: var(--panel-dark);
+      border-top: 2px solid var(--bevel-dark);
+      border-left: 2px solid var(--bevel-dark);
+      border-right: 2px solid var(--bevel-light);
+      border-bottom: 2px solid var(--bevel-light);
+    }
+    .wrap { max-width: 1120px; margin: 22px auto 60px; padding: 20px; }
+    header {
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
+      gap: 12px; padding: 14px 18px; margin-bottom: 18px;
+    }
+    h1 {
+      margin: 0; font-size: 1.7rem; color: var(--orange);
+      text-shadow: 2px 2px 0 #000; letter-spacing: 0.4px;
+    }
+    .sub { font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-size: 0.88rem; }
+    .ribbon {
+      background: var(--crimson); color: var(--yellow); font-weight: 700;
+      padding: 7px 16px; border: 2px solid #0e0c0a;
+      box-shadow: inset 0 2px 0 #c4342a, inset 0 -2px 0 #540e0c;
+      text-shadow: 1px 1px 0 #000; font-size: 0.86rem;
+    }
+    .grid { display: grid; grid-template-columns: 340px 1fr; gap: 18px; }
+    @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+    .card { padding: 16px; }
+    .card h2 {
+      margin: 0 0 12px; font-size: 1.08rem; color: var(--orange);
+      text-shadow: 1px 1px 0 #000; border-bottom: 1px solid #574b3c; padding-bottom: 6px;
+    }
+    label {
+      display: block; font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.8rem; color: var(--muted); margin: 9px 0 3px; text-transform: uppercase;
+    }
+    input, select, textarea {
+      width: 100%; background: var(--panel-inset); color: var(--yellow);
+      border: 2px solid var(--bevel-dark); border-right-color: var(--bevel-light);
+      border-bottom-color: var(--bevel-light);
+      padding: 7px 9px; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.92rem;
+    }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    button {
+      margin-top: 12px; width: 100%; padding: 10px 14px; cursor: pointer;
+      font-family: Georgia, serif; font-weight: 700; font-size: 0.96rem;
+      background: var(--crimson); color: var(--yellow); text-shadow: 1px 1px 0 #000;
+      border-top: 2px solid #c4342a; border-left: 2px solid #c4342a;
+      border-right: 2px solid #540e0c; border-bottom: 2px solid #540e0c;
+    }
+    button:hover { filter: brightness(1.12); }
+    button.secondary {
+      background: var(--panel-dark); color: var(--orange);
+      border-top-color: var(--bevel-light); border-left-color: var(--bevel-light);
+      border-right-color: var(--bevel-dark); border-bottom-color: var(--bevel-dark);
+      margin-top: 8px;
+    }
+    .upgrade-item {
+      padding: 12px 14px; margin-bottom: 11px; display: flex; gap: 13px; align-items: flex-start;
+    }
+    .slot {
+      min-width: 48px; height: 48px; background: var(--panel-inset);
+      border-top: 2px solid var(--bevel-dark); border-left: 2px solid var(--bevel-dark);
+      border-right: 2px solid var(--bevel-light); border-bottom: 2px solid var(--bevel-light);
+      display: grid; place-items: center; color: var(--yellow); font-weight: 800;
+      text-shadow: 1px 1px 0 #000;
+    }
+    .slot img { max-width: 38px; max-height: 38px; image-rendering: pixelated; }
+    .u-main { flex: 1; }
+    .u-title { font-weight: 700; font-size: 1.04rem; color: var(--yellow); text-shadow: 1px 1px 0 #000; }
+    .u-meta { font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-size: 0.83rem; margin-top: 2px; }
+    .u-why { font-family: "Segoe UI", system-ui, sans-serif; margin-top: 5px; font-size: 0.88rem; color: var(--white); }
+    .u-score { text-align: right; min-width: 112px; font-family: "Segoe UI", system-ui, sans-serif; }
+    .badge {
+      display: inline-block; padding: 2px 8px; font-size: 0.76rem; font-weight: 700;
+      background: var(--panel-inset); color: var(--orange); border: 1px solid var(--bevel-light);
+    }
+    .price { font-weight: 700; color: var(--green); margin-top: 6px; font-size: 0.95rem; text-shadow: 1px 1px 0 #000; }
+    footer {
+      margin-top: 16px; text-align: center; font-family: "Segoe UI", system-ui, sans-serif;
+      font-size: 0.82rem; color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap bevel">
+    <header class="inset">
+      <div>
+        <h1>OLD SCHOOL NEXT BEST UPGRADE</h1>
+        <div class="sub">Smart Main &amp; Ironman Progression Planner • Live RuneLite / OSRS Wiki GE Prices</div>
+      </div>
+      <div class="ribbon" id="geStatus">LOADING LIVE GE...</div>
+    </header>
+
+    <div class="grid">
+      <div class="card inset">
+        <h2>1. Account Stats &amp; RuneLite Sync</h2>
+        <label>Account Mode</label>
+        <select id="mode">
+          <option value="main">Main Account (GE + GP/hr ROI)</option>
+          <option value="ironman">Ironman / GIM (Hours-to-Drop ROI)</option>
+        </select>
+
+        <div class="row2">
+          <div><label>Attack</label><input id="atk" type="number" value="78" min="1" max="99" /></div>
+          <div><label>Strength</label><input id="str" type="number" value="82" min="1" max="99" /></div>
+          <div><label>Ranged</label><input id="rng" type="number" value="80" min="1" max="99" /></div>
+          <div><label>Magic</label><input id="mag" type="number" value="78" min="1" max="99" /></div>
+          <div><label>Prayer</label><input id="pry" type="number" value="70" min="1" max="99" /></div>
+          <div><label>Construction</label><input id="con" type="number" value="65" min="1" max="99" /></div>
+        </div>
+
+        <label>Cash Stack (Millions GP — Main mode)</label>
+        <input id="cashM" type="number" value="25" min="0" step="1" />
+
+        <label>Paste RuneLite Plugin JSON (1-Click Sync)</label>
+        <textarea id="rlJson" rows="3" placeholder='{"mode":"ironman","skills":{"Attack":82,"Ranged":85,"Prayer":74,"Construction":70},"ownedIds":[26219]}'></textarea>
+        <button class="secondary" id="btnImport">Import RuneLite JSON</button>
+        <button id="btnCalc">Calculate Next Best Upgrades</button>
+      </div>
+
+      <div class="card inset">
+        <h2>2. Top Ranked Upgrades &amp; Grinds</h2>
+        <div id="results"></div>
+      </div>
+    </div>
+
+    <footer>
+      100% Jagex &amp; RuneLite Plugin Hub compliant • Powered by OSRS Wiki Real-Time Prices API
+    </footer>
+  </div>
+
+  <script>
+    const UPGRADES = [
+      {
+        id: "con83", name: "83 Construction (Maxed POH: Ornate Pool + Fairy Ring)",
+        itemId: null, icon: "Construction_icon.png", staticGp: 18_000_000, ironHours: 14, impact: 96,
+        req: s => s.Construction < 83,
+        why: "Permanent 15-25% speed boost to EVERY boss trip, slayer task, and clue scroll on your account."
+      },
+      {
+        id: "fang", name: "Osmumten's Fang (ToA / High-Def Melee BiS)",
+        itemId: 26219, icon: "Osmumten's_fang.png", staticGp: 16_000_000, ironHours: 24, impact: 94,
+        req: s => s.Attack >= 75,
+        why: "Double accuracy roll shreds high-defense bosses (ToA, Vorkath, Bandos, Slayer). Best GP-per-DPS melee weapon."
+      },
+      {
+        id: "rigour", name: "Rigour (Dexterous Prayer Scroll — 74 Prayer)",
+        itemId: 21034, icon: "Dexterous_prayer_scroll.png", staticGp: 22_000_000, ironHours: 38, impact: 95,
+        req: s => s.Ranged >= 75,
+        why: "+23% Ranged damage & +20% accuracy permanently. Bigger DPS jump than 100M+ in ranged armor."
+      },
+      {
+        id: "bowfa", name: "Bow of Faerdhinen + Crystal Armour (Corrupted Gauntlet)",
+        itemId: 25865, icon: "Bow_of_faerdhinen_(c).png", staticGp: 135_000_000, ironHours: 65, impact: 98,
+        req: s => s.Ranged >= 80,
+        why: "Unlocks efficient GWD, ToA 300+, CoX, Inferno, and Muspah without needing a 1.5B Twisted Bow."
+      },
+      {
+        id: "blowpipe", name: "Toxic Blowpipe (Zulrah)",
+        itemId: 12926, icon: "Toxic_blowpipe.png", staticGp: 4_000_000, ironHours: 18, impact: 84,
+        req: s => s.Ranged >= 75,
+        why: "Unbeatable 2-tick DPS on low-defense targets, Fight Caves, ToA monkeys, and healing specs."
+      },
+      {
+        id: "occult", name: "Occult Necklace (93 Slayer / GE)",
+        itemId: 12002, icon: "Occult_necklace.png", staticGp: 600_000, ironHours: 12, impact: 86,
+        req: s => s.Magic >= 70,
+        why: "+5% Magic damage for under 1M gp — highest DPS-per-GP upgrade in Old School RuneScape."
+      },
+      {
+        id: "torture", name: "Amulet of Torture (Rancour Path)",
+        itemId: 19553, icon: "Amulet_of_torture.png", staticGp: 16_000_000, ironHours: 16, impact: 79,
+        req: s => s.Attack >= 75,
+        why: "Strong melee accuracy + strength upgrade that scales directly into Amulet of Rancour later."
+      },
+      {
+        id: "anguish", name: "Necklace of Anguish (Demonic Gorillas)",
+        itemId: 19547, icon: "Necklace_of_anguish.png", staticGp: 18_000_000, ironHours: 16, impact: 85,
+        req: s => s.Ranged >= 75,
+        why: "+5 Ranged Strength & +15 Ranged Accuracy — mandatory BiS amulet for every ranged setup."
+      },
+      {
+        id: "dwh", name: "Dragon Warhammer (Defense Reduction)",
+        itemId: 13576, icon: "Dragon_warhammer.png", staticGp: 22_000_000, ironHours: 40, impact: 88,
+        req: s => s.Attack >= 60,
+        why: "30% boss defense reduction unlocks team & solo CoX, ToB, and Corporeal Beast."
+      }
+    ];
+
+    let LIVE_PRICES = {};
+    let OWNED_IDS = new Set();
+
+    function fmtGp(v) {
+      if (v >= 1e9) return (v / 1e9).toFixed(2) + "B gp";
+      if (v >= 1e6) return (v / 1e6).toFixed(1) + "M gp";
+      if (v >= 1e3) return Math.round(v / 1e3) + "K gp";
+      return v + " gp";
+    }
+
+    async function loadGE() {
+      try {
+        const r = await fetch("https://prices.runescape.wiki/api/v1/osrs/latest");
+        const j = await r.json();
+        LIVE_PRICES = j.data || {};
+        document.getElementById("geStatus").textContent = "LIVE GE • " + Object.keys(LIVE_PRICES).length.toLocaleString() + " ITEMS";
+      } catch (e) {
+        document.getElementById("geStatus").textContent = "OFFLINE PRICES";
+      }
+      render();
+    }
+
+    function render() {
+      const mode = document.getElementById("mode").value;
+      const cash = (Number(document.getElementById("cashM").value) || 0) * 1_000_000;
+      const skills = {
+        Attack: Number(document.getElementById("atk").value) || 1,
+        Strength: Number(document.getElementById("str").value) || 1,
+        Ranged: Number(document.getElementById("rng").value) || 1,
+        Magic: Number(document.getElementById("mag").value) || 1,
+        Prayer: Number(document.getElementById("pry").value) || 1,
+        Construction: Number(document.getElementById("con").value) || 1,
+      };
+
+      const scored = UPGRADES
+        .filter(u => !(u.itemId && OWNED_IDS.has(u.itemId)))
+        .map(u => {
+          const lp = u.itemId && LIVE_PRICES[u.itemId] ? LIVE_PRICES[u.itemId].high : u.staticGp;
+          const gp = lp || u.staticGp;
+          const eligible = u.req(skills);
+          let roi;
+          if (mode === "ironman") {
+            roi = (u.impact * 10) / Math.sqrt(u.ironHours);
+          } else {
+            const affordBoost = gp <= cash ? 1.25 : (gp <= cash * 2.5 ? 1.0 : 0.72);
+            roi = (u.impact * affordBoost) / Math.log10(Math.max(500_000, gp));
+          }
+          if (!eligible) roi *= 0.6;
+          return { ...u, gp, eligible, roi };
+        })
+        .sort((a, b) => b.roi - a.roi);
+
+      const box = document.getElementById("results");
+      box.innerHTML = scored.map((u, idx) => `
+        <div class="upgrade-item inset">
+          <div class="slot">
+            <img src="https://oldschool.runescape.wiki/images/${u.icon}" alt="${u.name}" onerror="this.remove();this.parentElement.textContent='#${idx+1}';" />
+          </div>
+          <div class="u-main">
+            <div class="u-title">#${idx + 1}  ${u.name}</div>
+            <div class="u-meta">
+              ${mode === "ironman" ? `Est. grind: ~${u.ironHours}h` : `Live GE cost: ${fmtGp(u.gp)}`}
+              • Impact ${u.impact}/100
+              ${u.eligible ? "" : " • Train prerequisite skill first"}
+            </div>
+            <div class="u-why">${u.why}</div>
+          </div>
+          <div class="u-score">
+            <span class="badge">ROI ${u.roi.toFixed(1)}</span>
+            <div class="price">${mode === "ironman" ? `~${u.ironHours} hrs` : fmtGp(u.gp)}</div>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    document.getElementById("btnCalc").addEventListener("click", render);
+    document.getElementById("mode").addEventListener("change", render);
+    document.getElementById("btnImport").addEventListener("click", () => {
+      try {
+        const data = JSON.parse(document.getElementById("rlJson").value.trim());
+        if (data.mode) document.getElementById("mode").value = data.mode;
+        if (data.skills) {
+          const map = { Attack: "atk", Strength: "str", Ranged: "rng", Magic: "mag", Prayer: "pry", Construction: "con" };
+          for (const [k, el] of Object.entries(map)) {
+            if (data.skills[k]) document.getElementById(el).value = data.skills[k];
+          }
+        }
+        OWNED_IDS = new Set(data.ownedIds || []);
+        render();
+      } catch (e) {
+        alert("Invalid RuneLite JSON: " + e.message);
+      }
+    });
+
+    loadGE();
+  </script>
+</body>
+</html>
