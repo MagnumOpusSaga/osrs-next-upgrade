@@ -390,11 +390,15 @@
       localStorage.setItem("osrs_rsn", rsn);
 
       const btn = document.getElementById("btnFetch");
-      btn.textContent = "Fetching..."; btn.disabled = true;
+      btn.textContent = "Syncing Jagex Hiscores..."; btn.disabled = true;
       try {
         const womUrl = `https://api.wiseoldman.net/v2/players/${encodeURIComponent(rsn)}`;
-        let r = await fetch(womUrl);
-        if (r.status === 404) r = await fetch(womUrl, { method: "POST" });
+        // Always POST first so Wise Old Man pulls FRESH live levels from Jagex Hiscores!
+        let r = await fetch(womUrl, { method: "POST" });
+        if (!r.ok) {
+          // Fallback to GET if recently updated (rate-limited) or temporary Jagex hiccup
+          r = await fetch(womUrl);
+        }
         const data = await r.json();
         if (!r.ok || data.message) throw new Error(data.message || `Player "${rsn}" not found on OSRS Hiscores.`);
 
@@ -432,10 +436,11 @@
         const total = (skillsObj.overall && skillsObj.overall.level) || 0;
         const clog = (snap.activities && snap.activities.collections_logged && snap.activities.collections_logged.score) || 0;
         const bossTxt = topBosses.slice(0, 3).map(b => `${b.name}: ${b.kc.toLocaleString()}`).join(" • ") || "No ranked boss KCs yet";
+        const updatedAt = data.updatedAt ? new Date(data.updatedAt).toLocaleString() : "live";
 
         const strip = document.getElementById("playerStrip");
         strip.innerHTML = `
-          <div class="p-stat">Player: <b>${data.displayName || rsn}</b> (${ptype.toUpperCase()})</div>
+          <div class="p-stat">Player: <b>${data.displayName || rsn}</b> (${ptype.toUpperCase()}) • Synced: <b>${updatedAt}</b></div>
           <div class="p-stat">Combat: <b>${cmb}</b> • Total: <b>${total.toLocaleString()}</b>${clog > 0 ? ` • CLog: <b>${clog}</b>` : ""}</div>
           <div class="p-stat">Top Bosses: <b>${bossTxt}</b></div>
         `;
