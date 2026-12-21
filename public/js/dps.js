@@ -16,12 +16,12 @@ export const GEAR_STATS = {
   whip:     { slot: "weapon", name: "Abyssal Whip", icon: "Abyssal_whip.png", style: "slash", speed: 4, atk: 82, str: 82, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 0 },
   fang:     { slot: "weapon", name: "Osmumten's Fang", icon: "Osmumten's_fang.png", style: "stab", speed: 5, atk: 105, str: 103, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 0, doubleRoll: true },
   blowpipe: { slot: "weapon", name: "Toxic Blowpipe (Amethyst)", icon: "Toxic_blowpipe.png", style: "ranged", speed: 2, atk: 0, str: 0, rngAtk: 60, rngStr: 75, magAtk: 0, magDmg: 0, pray: 0, twoHand: true },
-  bowfa:    { slot: "weapon", name: "Bow of Faerdhinen", icon: "Bow_of_faerdhinen.png", style: "ranged", speed: 4, atk: 0, str: 0, rngAtk: 128, rngStr: 106, magAtk: 0, magDmg: 0, pray: 0, twoHand: true, crystalSet: true },
+  bowfa:    { slot: "weapon", name: "Bow of Faerdhinen", icon: "Bow_of_Faerdhinen.png", style: "ranged", speed: 4, atk: 0, str: 0, rngAtk: 128, rngStr: 106, magAtk: 0, magDmg: 0, pray: 0, twoHand: true, crystalSet: true },
   tbow:     { slot: "weapon", name: "Twisted Bow (Dragon)", icon: "Twisted_bow.png", style: "ranged", speed: 5, atk: 0, str: 0, rngAtk: 70, rngStr: 80, magAtk: 0, magDmg: 0, pray: 4, twoHand: true, tbowScale: true },
   shadow:   { slot: "weapon", name: "Tumeken's Shadow", icon: "Tumeken's_shadow.png", style: "magic", speed: 5, atk: 0, str: 0, rngAtk: 0, rngStr: 0, magAtk: 35, magDmg: 0, pray: 1, twoHand: true, shadowTriple: true },
 
   // Head
-  neitiznot: { slot: "head", name: "Helm of Neitiznot", icon: "Helm_of_neitiznot.png", atk: 0, str: 3, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 3 },
+  neitiznot: { slot: "head", name: "Helm of Neitiznot", icon: "Helm_of_Neitiznot.png", atk: 0, str: 3, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 3 },
   slayhelm:  { slot: "head", name: "Slayer Helmet (i)", icon: "Slayer_helmet_(i).png", atk: 0, str: 0, rngAtk: 3, rngStr: 0, magAtk: 3, magDmg: 0, pray: 0 },
   crystal_h: { slot: "head", name: "Crystal Helm", icon: "Crystal_helm.png", atk: 0, str: 0, rngAtk: 9, rngStr: 0, magAtk: -10, magDmg: 0, pray: 2 },
 
