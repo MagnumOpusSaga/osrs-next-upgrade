@@ -116,60 +116,73 @@ export class OSRSCharacterViewer {
 
   async loadCustomModelFile(file) {
     const ext = file.name.split(".").pop().toLowerCase();
+    if (ext === "obj" || ext === "ply") {
+      const text = await file.text();
+      return this.loadCustomModelText(text, file.name);
+    }
     const url = URL.createObjectURL(file);
     try {
-      let obj = null;
-      if (ext === "obj") {
-        const loader = new OBJLoader();
-        obj = await loader.loadAsync(url);
-        obj.traverse((child) => {
-          if (child.isMesh) {
-            child.material = this._mat(0xc9bca4, { roughness: 0.62, metalness: 0.15 });
-          }
-        });
-      } else if (ext === "ply") {
-        const loader = new PLYLoader();
-        const geom = await loader.loadAsync(url);
-        geom.computeVertexNormals();
-        const hasColors = Boolean(geom.attributes.color);
-        const mat = new THREE.MeshStandardMaterial({
-          color: hasColors ? 0xffffff : 0xc9bca4,
-          vertexColors: hasColors,
-          flatShading: true,
-          roughness: 0.6,
-          metalness: 0.12
-        });
-        obj = new THREE.Mesh(geom, mat);
-      } else if (ext === "gltf" || ext === "glb") {
+      if (ext === "gltf" || ext === "glb") {
         const loader = new GLTFLoader();
         const gltf = await loader.loadAsync(url);
-        obj = gltf.scene;
-      } else {
-        throw new Error("Unsupported format. Drop .obj, .ply, .gltf or .glb from RuneLite Model Exporter.");
+        this._mountCustomObject(gltf.scene);
+        return file.name;
       }
-
-      // Normalize scale & center cleanly on the OSRS stone pedestal
-      const box = new THREE.Box3().setFromObject(obj);
-      const size = new THREE.Vector3();
-      const center = new THREE.Vector3();
-      box.getSize(size);
-      box.getCenter(center);
-      const maxDim = Math.max(size.x, size.y, size.z) || 1;
-      const scale = 2.25 / maxDim;
-      obj.scale.setScalar(scale);
-      obj.position.set(-center.x * scale, -box.min.y * scale + 0.08, -center.z * scale);
-
-      while (this.customModelGroup.children.length > 0) {
-        this.customModelGroup.remove(this.customModelGroup.children[0]);
-      }
-      this.customModelGroup.add(obj);
-      this.charGroup.visible = false;
-      this.hasCustomModel = true;
-      this.autoRotate = true;
-      return file.name;
+      throw new Error("Unsupported format. Drop .obj, .ply, .gltf or .glb from RuneLite Model Exporter.");
     } finally {
       URL.revokeObjectURL(url);
     }
+  }
+
+  async loadCustomModelText(text, fileName) {
+    const ext = fileName.split(".").pop().toLowerCase();
+    let obj = null;
+    if (ext === "obj") {
+      const loader = new OBJLoader();
+      obj = loader.parse(text);
+      obj.traverse((child) => {
+        if (child.isMesh) {
+          child.material = this._mat(0xc9bca4, { roughness: 0.62, metalness: 0.15 });
+        }
+      });
+    } else if (ext === "ply") {
+      const loader = new PLYLoader();
+      const geom = loader.parse(text);
+      geom.computeVertexNormals();
+      const hasColors = Boolean(geom.attributes.color);
+      const mat = new THREE.MeshStandardMaterial({
+        color: hasColors ? 0xffffff : 0xc9bca4,
+        vertexColors: hasColors,
+        flatShading: true,
+        roughness: 0.6,
+        metalness: 0.12
+      });
+      obj = new THREE.Mesh(geom, mat);
+    } else {
+      throw new Error("Unsupported cached model format.");
+    }
+    this._mountCustomObject(obj);
+    return fileName;
+  }
+
+  _mountCustomObject(obj) {
+    const box = new THREE.Box3().setFromObject(obj);
+    const size = new THREE.Vector3();
+    const center = new THREE.Vector3();
+    box.getSize(size);
+    box.getCenter(center);
+    const maxDim = Math.max(size.x, size.y, size.z) || 1;
+    const scale = 2.25 / maxDim;
+    obj.scale.setScalar(scale);
+    obj.position.set(-center.x * scale, -box.min.y * scale + 0.08, -center.z * scale);
+
+    while (this.customModelGroup.children.length > 0) {
+      this.customModelGroup.remove(this.customModelGroup.children[0]);
+    }
+    this.customModelGroup.add(obj);
+    this.charGroup.visible = false;
+    this.hasCustomModel = true;
+    this.autoRotate = true;
   }
 
   clearCustomModel() {
