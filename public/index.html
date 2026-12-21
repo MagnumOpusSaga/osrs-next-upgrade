@@ -201,6 +201,15 @@
     .dps-delta { margin-top: 8px; font-size: 0.82rem; }
     .dps-pill { display: inline-block; background: var(--panel-dark); padding: 4px 10px; border-radius: 4px; color: var(--muted); }
     .dps-pill.dps-up { background: rgba(0, 230, 118, 0.15); color: var(--green); border: 1px solid rgba(0, 230, 118, 0.4); }
+    .splat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; min-height: 36px; }
+    .hitsplat {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 34px; height: 34px; border-radius: 50%; font-weight: 800; font-size: 0.82rem; color: #fff;
+      text-shadow: 1px 1px 0 #000; animation: pop 0.22s ease-out;
+    }
+    .splat-red { background: radial-gradient(circle, #e52420, #8a0f0c); border: 2px solid #3b0504; }
+    .splat-blue { background: radial-gradient(circle, #2a7ae8, #123c85); border: 2px solid #091d42; }
+    @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
     /* Hero #1 Upgrade */
     .hero-card {
@@ -452,11 +461,15 @@
         <div class="stone-card">
           <div class="dps-card">
             <div class="dps-head">
-              <strong>Live Boss DPS Simulator</strong>
-              <select id="bossSelect" class="osrs-select" style="padding:5px 10px;font-size:0.82rem;"></select>
+              <strong>Live Boss DPS &amp; Hit-Splat Simulator</strong>
+              <div style="display:flex;gap:6px;align-items:center;">
+                <select id="bossSelect" class="osrs-select" style="padding:5px 10px;font-size:0.82rem;"></select>
+                <button id="simKillBtn" class="btn-osrs" style="padding:5px 11px;font-size:0.78rem;">Simulate Kill</button>
+              </div>
             </div>
             <div id="dpsNumbers" class="dps-grid"></div>
             <div id="dpsDeltaRow" class="dps-delta"></div>
+            <div id="splatRow" class="splat-row" style="display:none;"></div>
           </div>
 
           <div id="heroUpgradeCard" class="hero-card"></div>
