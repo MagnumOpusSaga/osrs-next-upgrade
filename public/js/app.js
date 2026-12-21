@@ -354,8 +354,18 @@ function simulateHitSplats() {
   row.appendChild(note);
 }
 
+function getAccountTier(sum) {
+  if ((sum.bossKcs.tzkal_zuk || 0) >= 1 || sum.owned.has("inferno") || sum.total >= 2200) return "ZUK TIER";
+  if (sum.total >= 2000 || sum.raidKcs >= 50 || sum.owned.size >= 18) return "TORVA TIER";
+  if (sum.total >= 1700 || sum.totalBossKc >= 300 || sum.owned.size >= 12) return "DRAGON TIER";
+  if (sum.total >= 1300 || sum.combat >= 95) return "RUNE TIER";
+  if (sum.total >= 900) return "ADAMANT TIER";
+  return "BRONZE TIER";
+}
+
 function renderTopBadges() {
   const sum = getAccountSummary();
+  document.getElementById("badgeTier").textContent = getAccountTier(sum);
   document.getElementById("badgeCombat").textContent = "CB " + sum.combat;
   document.getElementById("badgeTotal").textContent = "Total " + sum.total.toLocaleString();
   if (state.wikiSync) {
@@ -718,6 +728,171 @@ function renderAll() {
   renderGePulseAndFlips();
 }
 
+function runBossLootSim() {
+  const key = document.getElementById("lootBossSelect")?.value || "toa";
+  const tables = {
+    toa: {
+      label: "25x Tombs of Amascut (300 Invo)", rolls: 25, basePerKill: 240000, uniqueRate: 0.043,
+      uniques: [
+        ["Tumeken's Shadow", 1150000000, 1], ["Masori Mask", 24000000, 2], ["Masori Body", 108000000, 2],
+        ["Masori Chaps", 76000000, 2], ["Elidinis' Ward", 4500000, 3], ["Osmumten's Fang", 13000000, 7], ["Lightbearer", 3000000, 7]
+      ]
+    },
+    vorkath: {
+      label: "100x Vorkath Kills", rolls: 100, basePerKill: 135000, uniqueRate: 0.002,
+      uniques: [["Skeletal Visage", 28000000, 1], ["Draconic Visage", 4200000, 1], ["Dragonbone Necklace", 180000, 5]]
+    },
+    cg: {
+      label: "50x Corrupted Gauntlet", rolls: 50, basePerKill: 155000, uniqueRate: 0.0225,
+      uniques: [["Enhanced Crystal Weapon Seed", 135000000, 1], ["Crystal Armour Seed", 6200000, 8]]
+    },
+    cox: {
+      label: "25x Chambers of Xeric", rolls: 25, basePerKill: 210000, uniqueRate: 0.036,
+      uniques: [
+        ["Twisted Bow", 1550000000, 2], ["Elder Maul", 135000000, 2], ["Kodai Insignia", 110000000, 2],
+        ["Ancestral Robe Top", 145000000, 3], ["Ancestral Robe Bottom", 110000000, 3],
+        ["Dragon Claws", 65000000, 3], ["Dexterous Prayer Scroll", 14000000, 20], ["Arcane Prayer Scroll", 2200000, 20]
+      ]
+    },
+    zulrah: {
+      label: "100x Zulrah Kills", rolls: 100, basePerKill: 112000, uniqueRate: 0.0078,
+      uniques: [["Tanzanite Fang", 4200000, 1], ["Magic Fang", 4400000, 1], ["Serpentine Visage", 4100000, 1], ["Uncut Onyx", 2400000, 1]]
+    }
+  };
+  const cfg = tables[key] || tables.toa;
+  let normalGp = 0;
+  let uniqueGp = 0;
+  const drops = [];
+  const totalWeight = cfg.uniques.reduce((a, u) => a + u[2], 0);
+
+  for (let i = 0; i < cfg.rolls; i++) {
+    normalGp += cfg.basePerKill * (0.7 + Math.random() * 0.6);
+    if (Math.random() < cfg.uniqueRate) {
+      let r = Math.random() * totalWeight;
+      for (const [name, val, w] of cfg.uniques) {
+        r -= w;
+        if (r <= 0) {
+          uniqueGp += val;
+          drops.push({ name, val });
+          break;
+        }
+      }
+    }
+  }
+
+  const totalGp = normalGp + uniqueGp;
+  const dropHtml = drops.length
+    ? drops.map((d) => `<span class="pill pill-gold" style="margin-right:5px;">PURPLE: ${d.name} (${fmtGp(d.val)})</span>`).join("")
+    : `<span style="color:var(--muted);">No unique drops this run (dry streak!). Click Roll Loot to try again.</span>`;
+
+  document.getElementById("lootResultBox").innerHTML = `
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+      <strong style="color:var(--white);">${cfg.label}</strong>
+      <strong style="color:var(--green);font-size:1.05rem;">Total Loot: ${fmtGp(totalGp)}</strong>
+    </div>
+    <div style="margin-bottom:6px;">${dropHtml}</div>
+    <div style="font-size:0.78rem;color:var(--muted);">Normal Loot: ${fmtGp(normalGp)} &bull; Unique Value: ${fmtGp(uniqueGp)}</div>
+  `;
+}
+
+function downloadPlayerCardPng() {
+  const sum = getAccountSummary();
+  const tier = getAccountTier(sum);
+  const nextName = state.topUpgrade ? state.topUpgrade.name : "Endgame Complete";
+  const nextCost = state.topUpgrade ? fmtGp(getUpgradeCost(state.topUpgrade)) : "-";
+
+  const c = document.createElement("canvas");
+  c.width = 1200;
+  c.height = 630;
+  const ctx = c.getContext("2d");
+
+  // OSRS stone-brick background
+  ctx.fillStyle = "#181410";
+  ctx.fillRect(0, 0, 1200, 630);
+  ctx.fillStyle = "#383025";
+  ctx.fillRect(28, 28, 1144, 574);
+  ctx.strokeStyle = "#695b49";
+  ctx.lineWidth = 4;
+  ctx.strokeRect(30, 30, 1140, 570);
+
+  // Crimson ribbon header
+  ctx.fillStyle = "#8f1a16";
+  ctx.fillRect(54, 52, 1092, 82);
+  ctx.strokeStyle = "#100d0a";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(54, 52, 1092, 82);
+
+  ctx.font = "bold 40px Georgia, serif";
+  ctx.fillStyle = "#000";
+  ctx.fillText("NEXT OSRS UPGRADE", 82, 108);
+  ctx.fillStyle = "#ffff00";
+  ctx.fillText("NEXT OSRS UPGRADE", 80, 106);
+
+  // Tier pill
+  ctx.fillStyle = "#1c1712";
+  ctx.fillRect(880, 66, 240, 54);
+  ctx.strokeStyle = "#ff981f";
+  ctx.lineWidth = 2;
+  ctx.strokeRect(880, 66, 240, 54);
+  ctx.font = "bold 24px system-ui, sans-serif";
+  ctx.fillStyle = "#00e676";
+  ctx.textAlign = "center";
+  ctx.fillText(tier, 1000, 101);
+  ctx.textAlign = "left";
+
+  // Player Name & Core Stats
+  const displayName = state.rsn || "OSRS Adventurer";
+  ctx.font = "bold 54px Georgia, serif";
+  ctx.fillStyle = "#000";
+  ctx.fillText(displayName, 82, 212);
+  ctx.fillStyle = "#f5eedc";
+  ctx.fillText(displayName, 80, 210);
+
+  const stats = [
+    ["COMBAT", String(sum.combat)],
+    ["TOTAL LEVEL", sum.total.toLocaleString()],
+    ["BOSS KC", sum.totalBossKc.toLocaleString()],
+    ["MILESTONES", `${state.owned.size} / ${UPGRADES.length}`]
+  ];
+  stats.forEach(([lbl, val], idx) => {
+    const bx = 80 + idx * 265;
+    ctx.fillStyle = "#1c1712";
+    ctx.fillRect(bx, 246, 245, 118);
+    ctx.strokeStyle = "#695b49";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(bx, 246, 245, 118);
+    ctx.font = "bold 17px system-ui, sans-serif";
+    ctx.fillStyle = "#ff981f";
+    ctx.fillText(lbl, bx + 20, 282);
+    ctx.font = "bold 40px system-ui, sans-serif";
+    ctx.fillStyle = "#ffff00";
+    ctx.fillText(val, bx + 20, 338);
+  });
+
+  // Next Upgrade Hero Box
+  ctx.fillStyle = "#28221a";
+  ctx.fillRect(80, 396, 1040, 124);
+  ctx.strokeStyle = "#ff981f";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(80, 396, 1040, 124);
+  ctx.font = "bold 18px system-ui, sans-serif";
+  ctx.fillStyle = "#ff981f";
+  ctx.fillText("#1 RECOMMENDED NEXT UPGRADE", 108, 434);
+  ctx.font = "bold 36px Georgia, serif";
+  ctx.fillStyle = "#00e676";
+  ctx.fillText(`${nextName} (${nextCost})`, 108, 486);
+
+  // Footer
+  ctx.font = "bold 22px system-ui, sans-serif";
+  ctx.fillStyle = "#b6a890";
+  ctx.fillText("nextosrsupgrade.com  |  Live Hiscores & Boss DPS  |  discord.gg/yk6vk6Aadp", 80, 568);
+
+  const a = document.createElement("a");
+  a.download = `osrs-card-${displayName.replace(/\s+/g, "_")}.png`;
+  a.href = c.toDataURL("image/png");
+  a.click();
+}
+
 function initUI() {
   loadLocal();
 
@@ -852,6 +1027,8 @@ function initUI() {
     renderBossDps();
   });
   document.getElementById("simKillBtn").onclick = simulateHitSplats;
+  document.getElementById("simLootBtn").onclick = runBossLootSim;
+  document.getElementById("downloadCardBtn").onclick = downloadPlayerCardPng;
 
   // Stats drawer toggle (keeps UI super clean!)
   document.getElementById("toggleStatsBtn").onclick = (e) => {
