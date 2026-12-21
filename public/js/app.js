@@ -703,21 +703,36 @@ function initUI() {
     };
   });
 
-  // Custom RuneLite .OBJ / .GLTF 3D model upload
+  // Custom RuneLite .OBJ / .PLY / .GLTF 3D model upload + Drag & Drop
   const fileInp = document.getElementById("modelFileInput");
-  document.getElementById("loadModelBtn").onclick = () => fileInp.click();
-  fileInp.addEventListener("change", async (e) => {
-    const f = e.target.files?.[0];
+  const dropZone = document.getElementById("drop3dZone");
+  async function handleModelFile(f) {
     if (!f) return;
     try {
       const v = await ensure3DViewer();
       const name = await v.loadCustomModelFile(f);
-      document.getElementById("modelStatusText").textContent = "Loaded real RuneLite 3D model: " + name;
+      document.getElementById("modelStatusText").textContent = "Loaded RuneLite 3D model: " + name;
       document.getElementById("resetModelBtn").style.display = "inline-block";
     } catch (err) {
       document.getElementById("modelStatusText").textContent = err.message;
     }
-  });
+  }
+  document.getElementById("loadModelBtn").onclick = () => fileInp.click();
+  fileInp.addEventListener("change", (e) => handleModelFile(e.target.files?.[0]));
+  if (dropZone) {
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = "var(--yellow)";
+    });
+    dropZone.addEventListener("dragleave", () => {
+      dropZone.style.borderColor = "var(--bevel-d)";
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.style.borderColor = "var(--bevel-d)";
+      handleModelFile(e.dataTransfer?.files?.[0]);
+    });
+  }
   document.getElementById("resetModelBtn").onclick = () => {
     viewer?.clearCustomModel();
     document.getElementById("modelStatusText").textContent = "Drag to spin 360° or load your RuneLite .OBJ / .GLTF model";
