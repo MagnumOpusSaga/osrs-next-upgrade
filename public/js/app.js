@@ -1103,15 +1103,24 @@ function initUI() {
   });
 
   const params = new URLSearchParams(window.location.search);
-  const urlOwned = params.get("owned");
+  const hashParams = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+  const urlOwned = hashParams.get("owned") || params.get("owned");
   if (urlOwned) {
     urlOwned.split(",").map((x) => x.trim()).filter(Boolean).forEach((id) => state.owned.add(id));
     saveLocal();
   }
-  const urlCash = params.get("cash");
+  const urlCash = hashParams.get("cash") || params.get("cash");
   if (urlCash && !isNaN(Number(urlCash))) {
     state.cashM = Math.max(0, Number(urlCash));
     saveLocal();
+  }
+  // Immediately strip private owned/cash params from the address bar so nothing lingers in history
+  if (urlOwned || urlCash) {
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete("owned");
+    cleanUrl.searchParams.delete("cash");
+    cleanUrl.hash = "";
+    window.history.replaceState({}, "", cleanUrl.toString());
   }
   const urlRsn = params.get("rsn");
   if (urlRsn) {
