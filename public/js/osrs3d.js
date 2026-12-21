@@ -1,7 +1,7 @@
 // Interactive 3D Old School RuneScape Character Viewer (Three.js + RuneLite .OBJ / .GLTF Loader)
-import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
-import { OBJLoader } from "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/OBJLoader.js";
-import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js";
+import * as THREE from "three";
+import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 function makeLavaTexture(infernal = false) {
   const c = document.createElement("canvas");
