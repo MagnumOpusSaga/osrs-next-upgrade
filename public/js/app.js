@@ -281,24 +281,9 @@ function renderPaperdollAnd3D() {
     }
   }
 
-  // Sync 3D viewer (if previewing an upgrade, temporarily show the dynamic 3D gear knight with that upgrade!)
+  // Sync 3D viewer: attach the upgrade preview directly onto the user's real 3D character!
   if (viewer) {
-    const showPreviewKnight = Boolean(previewId) || !viewer.hasCustomModel;
-    viewer.charGroup.visible = showPreviewKnight;
-    viewer.customModelGroup.visible = !showPreviewKnight && viewer.hasCustomModel;
-    if (showPreviewKnight) {
-      const to3d = {
-        head: eq.head === GEAR_STATS.crystal_h ? "crystal" : eq.head === GEAR_STATS.slayhelm ? "slayhelm" : "neitiznot",
-        cape: eq.cape === GEAR_STATS.inferno ? "inferno" : eq.cape === GEAR_STATS.firecape ? "firecape" : eq.cape === GEAR_STATS.assembler ? "assembler" : "default",
-        neck: eq.neck === GEAR_STATS.occult ? "occult" : eq.neck === GEAR_STATS.anguish ? "anguish" : "fury",
-        body: eq.body === GEAR_STATS.crystal_b ? "crystal" : eq.body === GEAR_STATS.bandos ? "bandos" : eq.body === GEAR_STATS.ancestral_b ? "ancestral" : eq.body === GEAR_STATS.torso ? "torso" : "default",
-        legs: eq.legs === GEAR_STATS.crystal_l ? "crystal" : eq.legs === GEAR_STATS.tassets ? "bandos" : eq.legs === GEAR_STATS.ancestral_l ? "ancestral" : "default",
-        weapon: Object.keys(GEAR_STATS).find((k) => GEAR_STATS[k] === eq.weapon) || "d_scim",
-        offhand: eq.offhand === GEAR_STATS.ddef ? "ddef" : "none",
-        boots: "dboots"
-      };
-      viewer.applyLoadout(to3d);
-    }
+    viewer.setUpgradePreview(previewId && state.topUpgrade ? state.topUpgrade : null);
   }
 }
 
