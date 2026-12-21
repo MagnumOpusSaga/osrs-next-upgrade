@@ -214,11 +214,53 @@ function buildEquipment(includeUpgradeId = null) {
   }
   if (active.has("tbow")) eq.weapon = GEAR_STATS.tbow;
   for (const [slotKey, gearKey] of Object.entries(state.customSlots || {})) {
-    if (GEAR_STATS[gearKey]) eq[slotKey] = GEAR_STATS[gearKey];
+    if (gearKey === "__empty__") {
+      eq[slotKey] = { slot: slotKey, name: "Empty", icon: "" };
+    } else if (GEAR_STATS[gearKey]) {
+      eq[slotKey] = GEAR_STATS[gearKey];
+    }
   }
-  if (eq.weapon.twoHand) eq.offhand = GEAR_STATS.none;
+  if (eq.weapon && eq.weapon.twoHand) eq.offhand = GEAR_STATS.none;
 
   return eq;
+}
+
+let allGearLoaded = false;
+let allGearPromise = null;
+
+function loadAllGearCatalog() {
+  if (allGearLoaded) return Promise.resolve();
+  if (allGearPromise) return allGearPromise;
+  allGearPromise = fetch("/data/all-gear.json")
+    .then((r) => (r.ok ? r.json() : null))
+    .then((catalog) => {
+      if (!catalog) return;
+      const existingBySlotName = new Set(
+        Object.values(GEAR_STATS).map((it) => `${it.slot}|${(it.name || "").toLowerCase()}`)
+      );
+      for (const [k, item] of Object.entries(catalog)) {
+        const sig = `${item.slot}|${(item.name || "").toLowerCase()}`;
+        if (!existingBySlotName.has(sig)) {
+          GEAR_STATS[k] = item;
+          existingBySlotName.add(sig);
+        }
+      }
+      allGearLoaded = true;
+      // Re-render in case saved customSlots referenced full-catalog item IDs
+      renderPaperdollAnd3D();
+      renderBossDps();
+    })
+    .catch(() => {});
+  return allGearPromise;
+}
+
+function itemCombatScore(it) {
+  return (it.str || 0) * 3 + (it.rngStr || 0) * 3 + (it.magDmg || 0) * 14 + (it.atk || 0) + (it.rngAtk || 0) + (it.magAtk || 0) + (it.pray || 0) * 2;
+}
+
+function wikiIconUrl(icon) {
+  if (!icon) return "";
+  return `${WIKI_BASE}${encodeURIComponent(icon).replace(/%2F/g, "/")}`;
 }
 
 function openSlotPicker(slotKey, label, currentItem) {
@@ -229,33 +271,74 @@ function openSlotPicker(slotKey, label, currentItem) {
   if (!box || !list) return;
 
   box.style.display = "block";
-  title.textContent = `Choose ${label} Slot`;
   search.value = "";
+  search.placeholder = `Search all ${label.toLowerCase()} items...`;
 
-  const candidates = Object.entries(GEAR_STATS).filter(([, item]) => item.slot === slotKey);
+  const getCandidates = () =>
+    Object.entries(GEAR_STATS)
+      .filter(([k, item]) => item.slot === slotKey && k !== "none")
+      .sort((a, b) => itemCombatScore(b[1]) - itemCombatScore(a[1]) || a[1].name.localeCompare(b[1].name));
 
   const drawList = () => {
+    const candidates = getCandidates();
+    title.textContent = `Choose ${label} (${candidates.length.toLocaleString()} items)`;
     const q = search.value.trim().toLowerCase();
-    const filtered = candidates.filter(([, item]) => !q || item.name.toLowerCase().includes(q));
-    list.innerHTML = filtered.map(([k, item]) => {
+    let filtered = candidates;
+    if (q) {
+      const tokens = q.split(/\s+/).filter(Boolean);
+      filtered = candidates
+        .filter(([, item]) => {
+          const nm = item.name.toLowerCase();
+          return tokens.every((t) => nm.includes(t));
+        })
+        .sort((a, b) => {
+          const an = a[1].name.toLowerCase();
+          const bn = b[1].name.toLowerCase();
+          const aStart = an.startsWith(q) ? 1 : 0;
+          const bStart = bn.startsWith(q) ? 1 : 0;
+          if (aStart !== bStart) return bStart - aStart;
+          return itemCombatScore(b[1]) - itemCombatScore(a[1]) || an.localeCompare(bn);
+        });
+    }
+
+    const MAX_SHOW = 60;
+    const slice = filtered.slice(0, MAX_SHOW);
+    const emptyRow = !q ? `
+      <button class="picker-item ${!currentItem || !currentItem.icon ? "active" : ""}" data-gkey="__empty__">
+        <div class="tbl-item-icon">-</div>
+        <div>
+          <strong style="font-size:0.82rem;">Empty / Unequip</strong>
+          <small>Clear ${label.toLowerCase()} slot</small>
+        </div>
+      </button>
+    ` : "";
+
+    const rows = slice.map(([k, item]) => {
       const stats = [];
       if (item.str) stats.push(`+${item.str} Str`);
       if (item.atk) stats.push(`+${item.atk} Atk`);
       if (item.rngAtk) stats.push(`+${item.rngAtk} Rng`);
+      if (item.rngStr) stats.push(`+${item.rngStr} RngStr`);
       if (item.magAtk) stats.push(`+${item.magAtk} Mag`);
       if (item.magDmg) stats.push(`+${item.magDmg}% MagDmg`);
       if (item.pray) stats.push(`+${item.pray} Pray`);
       const isCur = currentItem === item;
       return `
         <button class="picker-item ${isCur ? "active" : ""}" data-gkey="${k}">
-          <div class="tbl-item-icon">${item.icon ? `<img src="${WIKI_BASE}${item.icon}" alt="${item.name}" />` : "-"}</div>
+          <div class="tbl-item-icon">${item.icon ? `<img loading="lazy" src="${wikiIconUrl(item.icon)}" alt="${item.name}" onerror="this.style.opacity=0.2" />` : "-"}</div>
           <div>
             <strong style="font-size:0.82rem;">${item.name}</strong>
-            <small>${stats.join(" &bull; ") || "No offensive bonus"}</small>
+            <small>${stats.join(" &bull; ") || "Cosmetic / Utility"}</small>
           </div>
         </button>
       `;
-    }).join("") || `<div style="font-size:0.78rem;color:var(--muted);padding:6px;">No items match "${q}".</div>`;
+    }).join("");
+
+    const moreNote = filtered.length > MAX_SHOW
+      ? `<div style="font-size:0.74rem;color:var(--muted);padding:6px;text-align:center;">Showing top ${MAX_SHOW} of ${filtered.length.toLocaleString()} matches. Type to narrow down.</div>`
+      : "";
+
+    list.innerHTML = (emptyRow + rows + moreNote) || `<div style="font-size:0.78rem;color:var(--muted);padding:6px;">No items match "${q}".</div>`;
 
     list.querySelectorAll(".picker-item").forEach((btn) => {
       btn.onclick = () => {
@@ -272,6 +355,11 @@ function openSlotPicker(slotKey, label, currentItem) {
   search.oninput = drawList;
   document.getElementById("pickerCloseBtn").onclick = () => { box.style.display = "none"; };
   drawList();
+  if (!allGearLoaded) {
+    loadAllGearCatalog().then(() => {
+      if (box.style.display !== "none") drawList();
+    });
+  }
   search.focus();
 }
 
@@ -294,7 +382,7 @@ function renderPaperdollAnd3D() {
     el.classList.toggle("slot-preview", Boolean(previewSlot && previewSlot === key));
     el.style.cursor = "pointer";
     if (item && item.icon) {
-      el.innerHTML = `<img src="${WIKI_BASE}${item.icon}" alt="${item.name}" title="${item.name} (Click to swap)" onerror="this.style.opacity=0.2" />`;
+      el.innerHTML = `<img src="${wikiIconUrl(item.icon)}" alt="${item.name}" title="${item.name} (Click to swap)" onerror="this.style.opacity=0.2" />`;
       el.title = `${label}: ${item.name} (Click to change)`;
     } else {
       el.innerHTML = `<span class="slot-empty">${label}</span>`;
@@ -1322,6 +1410,7 @@ function initUI() {
   }
 
   renderAll();
+  loadAllGearCatalog();
   fetchGeData();
 }
 
