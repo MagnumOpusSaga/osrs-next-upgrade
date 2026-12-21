@@ -3,7 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>OSRS Next Best Upgrade &amp; Live GE Flip Finder</title>
+  <title>Next OSRS Upgrade: Live Hiscores Progression Planner &amp; 2%-Tax GE Flip Finder</title>
+  <meta name="description" content="Free Old School RuneScape Next Best Upgrade planner. Auto-fetches official OSRS Hiscores &amp; Boss KCs, ranks Main &amp; Ironman gear upgrades by live GE ROI, and finds live 2%-tax-adjusted GE flips." />
+  <meta property="og:title" content="Next OSRS Upgrade: Live Hiscores Planner &amp; GE Flip Finder" />
+  <meta property="og:description" content="Enter your OSRS username to auto-fetch Hiscores &amp; Boss KCs, track unlocked milestones, and see your mathematically optimal next gear upgrade + live 2%-tax GE flips." />
+  <meta property="og:type" content="website" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <link rel="icon" type="image/png" href="https://oldschool.runescape.wiki/images/Coins_10000.png" />
   <style>
     :root {
       --stone-bg: #1c1916;
@@ -47,7 +53,7 @@
       border-right: 2px solid var(--bevel-light);
       border-bottom: 2px solid var(--bevel-light);
     }
-    .wrap { max-width: 1140px; margin: 20px auto 60px; padding: 20px; }
+    .wrap { max-width: 1160px; margin: 20px auto 60px; padding: 20px; }
     header {
       display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center;
       gap: 12px; padding: 14px 18px; margin-bottom: 14px;
@@ -78,10 +84,10 @@
     .tab-pane { display: none; }
     .tab-pane.active { display: block; }
     .lookup-bar {
-      display: grid; grid-template-columns: 1fr 175px 205px; gap: 10px;
+      display: grid; grid-template-columns: 1fr 165px 195px 155px; gap: 10px;
       padding: 12px 14px; margin-bottom: 14px; align-items: center;
     }
-    @media (max-width: 720px) { .lookup-bar { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .lookup-bar { grid-template-columns: 1fr; } }
     .player-strip {
       display: none; padding: 10px 14px; margin-bottom: 14px;
       font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.88rem;
@@ -89,6 +95,13 @@
     .player-strip.visible { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; align-items: center; }
     .p-stat { color: var(--muted); }
     .p-stat b { color: var(--yellow); }
+    .progress-bar-wrap {
+      padding: 10px 14px; margin-bottom: 14px;
+      font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.86rem;
+    }
+    .prog-top { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+    .prog-track { height: 10px; background: var(--panel-inset); border: 1px solid var(--bevel-light); overflow: hidden; }
+    .prog-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.25s ease; }
     .grid { display: grid; grid-template-columns: 330px 1fr; gap: 18px; }
     @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
     .card { padding: 16px; }
@@ -116,7 +129,7 @@
     .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
     button {
       width: 100%; padding: 9px 14px; cursor: pointer;
-      font-family: Georgia, serif; font-weight: 700; font-size: 0.94rem;
+      font-family: Georgia, serif; font-weight: 700; font-size: 0.93rem;
       background: var(--crimson); color: var(--yellow); text-shadow: 1px 1px 0 #000;
       border-top: 2px solid #c4342a; border-left: 2px solid #c4342a;
       border-right: 2px solid #540e0c; border-bottom: 2px solid #540e0c;
@@ -127,7 +140,6 @@
       background: var(--panel-dark); color: var(--orange);
       border-top-color: var(--bevel-light); border-left-color: var(--bevel-light);
       border-right-color: var(--bevel-dark); border-bottom-color: var(--bevel-dark);
-      margin-top: 8px;
     }
     .upgrade-item {
       padding: 12px 14px; margin-bottom: 10px; display: flex; gap: 13px; align-items: flex-start;
@@ -144,14 +156,22 @@
     .u-title { font-weight: 700; font-size: 1.02rem; color: var(--yellow); text-shadow: 1px 1px 0 #000; }
     .u-meta { font-family: "Segoe UI", system-ui, sans-serif; color: var(--muted); font-size: 0.82rem; margin-top: 2px; }
     .u-why { font-family: "Segoe UI", system-ui, sans-serif; margin-top: 4px; font-size: 0.87rem; color: var(--white); }
-    .u-score { text-align: right; min-width: 122px; font-family: "Segoe UI", system-ui, sans-serif; }
+    .u-score { text-align: right; min-width: 128px; font-family: "Segoe UI", system-ui, sans-serif; }
     .badge {
       display: inline-block; padding: 2px 8px; font-size: 0.74rem; font-weight: 700;
       background: var(--panel-inset); color: var(--orange); border: 1px solid var(--bevel-light);
     }
     .badge.done { color: var(--green); border-color: var(--green); }
     .price { font-weight: 700; color: var(--green); margin-top: 6px; font-size: 0.94rem; text-shadow: 1px 1px 0 #000; }
+    .own-btn {
+      margin-top: 7px; padding: 3px 8px; font-size: 0.74rem; font-family: "Segoe UI", sans-serif;
+      background: var(--panel-inset); color: var(--muted); border: 1px solid var(--bevel-light);
+      text-shadow: none; width: auto;
+    }
+    .own-btn.owned { color: var(--green); border-color: var(--green); }
     .err { color: var(--red); font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.86rem; margin-top: 6px; }
+    .flip-controls { display: grid; grid-template-columns: 1fr 210px 170px; gap: 10px; margin-bottom: 12px; }
+    @media (max-width: 720px) { .flip-controls { grid-template-columns: 1fr; } }
     .flip-table { width: 100%; border-collapse: collapse; font-family: "Segoe UI", system-ui, sans-serif; font-size: 0.9rem; }
     .flip-table th { text-align: left; color: var(--orange); border-bottom: 1px solid #574b3c; padding: 8px; }
     .flip-table td { padding: 8px; border-bottom: 1px solid #3a3228; vertical-align: middle; }
@@ -168,7 +188,7 @@
   <div class="wrap bevel">
     <header class="inset">
       <div>
-        <h1>OLD SCHOOL NEXT BEST UPGRADE</h1>
+        <h1>NEXT OSRS UPGRADE</h1>
         <div class="sub">Live Hiscores Progression Planner + Real-Time 2%-Tax GE Flip Finder</div>
       </div>
       <div class="header-right">
@@ -201,9 +221,18 @@
           <option value="uim">Ultimate Ironman</option>
         </select>
         <button id="btnFetch">Fetch Live Hiscores</button>
+        <button class="secondary" id="btnShare">Share Roadmap</button>
       </div>
       <div id="lookupErr" class="err" style="display:none; margin-bottom:12px;"></div>
       <div id="playerStrip" class="player-strip inset"></div>
+
+      <div class="progress-bar-wrap inset">
+        <div class="prog-top">
+          <span id="progLabel">Account Progress: 0 / 24 Milestones Unlocked</span>
+          <span id="progBudget" style="color:var(--green); font-weight:700;"></span>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="progFill"></div></div>
+      </div>
 
       <div class="grid">
         <div class="card inset">
@@ -219,9 +248,10 @@
             <div><label>Slayer</label><input id="sly" type="number" value="72" min="1" max="99" /></div>
           </div>
 
-          <label>Cash Stack (Millions GP — Main mode)</label>
+          <label>Cash Stack (Millions GP: Main mode)</label>
           <input id="cashM" type="number" value="25" min="0" step="1" />
           <button class="mt" id="btnCalc">Recalculate Upgrades</button>
+          <button class="secondary mt" id="btnResetOwned">Reset Checked Items</button>
         </div>
 
         <div class="card inset">
@@ -244,9 +274,24 @@
     <div id="tab-flips" class="tab-pane">
       <div class="card inset">
         <h2>
-          <span>Top 15 Live GE Flips (After 2% GE Tax)</span>
+          <span>Live GE Flips (After 2% GE Tax)</span>
           <button class="fpill active" id="btnRefreshFlips">Refresh Live Prices</button>
         </h2>
+        <div class="flip-controls">
+          <input id="flipSearch" type="text" placeholder="Filter by item name (e.g. Bandos, Bond, Fang)..." />
+          <select id="flipBudget">
+            <option value="0">Any Price (All Budgets)</option>
+            <option value="5000000">Under 5M GP</option>
+            <option value="25000000">Under 25M GP</option>
+            <option value="100000000">Under 100M GP</option>
+          </select>
+          <select id="flipSort">
+            <option value="score">Sort: Best Overall</option>
+            <option value="margin">Sort: Highest Margin</option>
+            <option value="roi">Sort: Highest ROI %</option>
+            <option value="vol">Sort: Highest 1h Vol</option>
+          </select>
+        </div>
         <div style="overflow-x:auto;">
           <table class="flip-table">
             <thead>
@@ -271,7 +316,7 @@
       <div class="card inset">
         <h2>RuneLite 1-Click Bank &amp; Skill Sync</h2>
         <p style="font-family:'Segoe UI',sans-serif; color:var(--muted); margin-top:0;">
-          Paste the JSON exported from the <b>Next Best Upgrade</b> RuneLite plugin below to automatically hide every piece of gear you already own in your bank.
+          Paste the JSON exported from the <b>Next Best Upgrade</b> RuneLite plugin below to automatically mark every piece of gear in your bank as owned. You can also click <b>"Mark Owned"</b> directly on any item in Tab 1!
         </p>
         <textarea id="rlJson" rows="5" placeholder='{"mode":"ironman","skills":{"Attack":82,"Ranged":85,"Prayer":74,"Construction":70},"ownedIds":[26219,12926]}'></textarea>
         <button class="mt" id="btnImport">Import RuneLite JSON &amp; Jump to Planner</button>
@@ -286,33 +331,42 @@
   <script>
     const UPGRADES = [
       { id: "ddef", style: "melee", name: "Dragon Defender (Warriors' Guild)", itemId: null, icon: "Dragon_defender.png", staticGp: 100_000, ironHours: 2.5, impact: 94, req: s => (s.Attack + s.Strength) >= 130 && s.Defence >= 60, autoDone: () => false, why: "Free BiS melee offhand until Avernic (+6 Strength, +24/25/23 attack bonuses)." },
+      { id: "torso", style: "melee", name: "Fighter Torso (Barbarian Assault)", itemId: null, icon: "Fighter_torso.png", staticGp: 100_000, ironHours: 3.5, impact: 91, req: s => s.Defence >= 40, autoDone: () => false, why: "Same +4 Melee Strength as a 30M Bandos Chestplate: completely free." },
       { id: "bgloves", style: "utility", name: "Barrows Gloves (Recipe for Disaster)", itemId: null, icon: "Barrows_gloves.png", staticGp: 130_000, ironHours: 8, impact: 95, req: s => s.Attack >= 60, autoDone: () => false, why: "Best all-around hybrid gloves in OSRS (+12 all styles, +12 Melee Strength)." },
-      { id: "firecape", style: "melee", name: "Fire Cape (TzTok-Jad — Fight Caves)", itemId: null, icon: "Fire_cape.png", staticGp: 500_000, ironHours: 2, impact: 93, req: s => s.Ranged >= 70 && s.Prayer >= 43, autoDone: (s, k) => (k["TzTok-Jad"] || 0) >= 1 || (k["TzKal-Zuk"] || 0) >= 1, why: "Free BiS melee cape until Inferno (+4 Melee Strength). Essential milestone." },
-      { id: "assembler", style: "ranged", name: "Ava's Assembler (Vorkath Head — DS2)", itemId: null, icon: "Ava's_assembler.png", staticGp: 1_000_000, ironHours: 4, impact: 92, req: s => s.Ranged >= 75, autoDone: (s, k) => (k["Vorkath"] || 0) >= 50, why: "+2 Ranged Strength & 80% ammo save. Guaranteed drop by 50 Vorkath KC." },
+      { id: "firecape", style: "melee", name: "Fire Cape (TzTok-Jad: Fight Caves)", itemId: null, icon: "Fire_cape.png", staticGp: 500_000, ironHours: 2, impact: 93, req: s => s.Ranged >= 70 && s.Prayer >= 43, autoDone: (s, k) => (k["TzTok-Jad"] || 0) >= 1 || (k["TzKal-Zuk"] || 0) >= 1, why: "Free BiS melee cape until Inferno (+4 Melee Strength). Essential milestone." },
+      { id: "assembler", style: "ranged", name: "Ava's Assembler (Vorkath Head: DS2)", itemId: null, icon: "Ava's_assembler.png", staticGp: 1_000_000, ironHours: 4, impact: 92, req: s => s.Ranged >= 75, autoDone: (s, k) => (k["Vorkath"] || 0) >= 50, why: "+2 Ranged Strength & 80% ammo save. Guaranteed drop by 50 Vorkath KC." },
       { id: "con83", style: "utility", name: "83 Construction (Maxed POH: Ornate Pool + Fairy Ring)", itemId: null, icon: "Construction_icon.png", staticGp: 18_000_000, ironHours: 14, impact: 96, req: () => true, autoDone: s => s.Construction >= 83, why: "Permanent 15-25% speed boost to EVERY boss trip, slayer task, and clue scroll." },
-      { id: "occult", style: "magic", name: "Occult Necklace (93 Slayer / GE)", itemId: 12002, icon: "Occult_necklace.png", staticGp: 600_000, ironHours: 12, impact: 88, req: s => s.Magic >= 70, autoDone: () => false, why: "+5% Magic damage for under 1M gp — highest DPS-per-GP upgrade in OSRS." },
+      { id: "occult", style: "magic", name: "Occult Necklace (93 Slayer / GE)", itemId: 12002, icon: "Occult_necklace.png", staticGp: 600_000, ironHours: 12, impact: 88, req: s => s.Magic >= 70, autoDone: () => false, why: "+5% Magic damage for under 1M gp: highest DPS-per-GP upgrade in OSRS." },
       { id: "fang", style: "melee", name: "Osmumten's Fang (ToA / High-Def Melee BiS)", itemId: 26219, icon: "Osmumten's_fang.png", staticGp: 16_000_000, ironHours: 24, impact: 96, req: s => s.Attack >= 82, autoDone: () => false, why: "Double accuracy roll shreds high-defense bosses (ToA, Vorkath, Bandos, Slayer)." },
-      { id: "rigour", style: "ranged", name: "Rigour (Dexterous Prayer Scroll — 74 Prayer)", itemId: 21034, icon: "Dexterous_prayer_scroll.png", staticGp: 22_000_000, ironHours: 38, impact: 97, req: s => s.Ranged >= 75 && s.Prayer >= 74, autoDone: () => false, why: "+23% Ranged damage & +20% accuracy permanently. Beats 100M+ of ranged armor." },
-      { id: "augury", style: "magic", name: "Augury (Arcane Prayer Scroll — 77 Prayer)", itemId: 21079, icon: "Arcane_prayer_scroll.png", staticGp: 2_500_000, ironHours: 22, impact: 86, req: s => s.Magic >= 75 && s.Prayer >= 77, autoDone: () => false, why: "+4% Magic damage, +25% accuracy & defense for ~2M gp. Huge value for raids." },
+      { id: "rigour", style: "ranged", name: "Rigour (Dexterous Prayer Scroll: 74 Prayer)", itemId: 21034, icon: "Dexterous_prayer_scroll.png", staticGp: 22_000_000, ironHours: 38, impact: 97, req: s => s.Ranged >= 75 && s.Prayer >= 74, autoDone: () => false, why: "+23% Ranged damage & +20% accuracy permanently. Beats 100M+ of ranged armor." },
+      { id: "augury", style: "magic", name: "Augury (Arcane Prayer Scroll: 77 Prayer)", itemId: 21079, icon: "Arcane_prayer_scroll.png", staticGp: 2_500_000, ironHours: 22, impact: 86, req: s => s.Magic >= 75 && s.Prayer >= 77, autoDone: () => false, why: "+4% Magic damage, +25% accuracy & defense for ~2M gp. Huge value for raids." },
       { id: "blowpipe", style: "ranged", name: "Toxic Blowpipe (Zulrah)", itemId: 12926, icon: "Toxic_blowpipe.png", staticGp: 4_000_000, ironHours: 18, impact: 85, req: s => s.Ranged >= 75, autoDone: () => false, why: "Unbeatable 2-tick DPS on low-defense targets, Fight Caves, ToA monkeys, and healing specs." },
-      { id: "lightbearer", style: "utility", name: "Lightbearer Ring (2x Special Attack Regen)", itemId: 25975, icon: "Lightbearer.png", staticGp: 3_500_000, ironHours: 16, impact: 89, req: s => s.Attack >= 70 || s.Ranged >= 75, autoDone: () => false, why: "Doubles spec regeneration everywhere — game-changing in ToA, slayer, and bossing." },
-      { id: "anguish", style: "ranged", name: "Necklace of Anguish (Demonic Gorillas)", itemId: 19547, icon: "Necklace_of_anguish.png", staticGp: 18_000_000, ironHours: 16, impact: 87, req: s => s.Ranged >= 75, autoDone: () => false, why: "+5 Ranged Strength & +15 Ranged Accuracy — mandatory BiS ranged amulet." },
+      { id: "lightbearer", style: "utility", name: "Lightbearer Ring (2x Special Attack Regen)", itemId: 25975, icon: "Lightbearer.png", staticGp: 3_500_000, ironHours: 16, impact: 89, req: s => s.Attack >= 70 || s.Ranged >= 75, autoDone: () => false, why: "Doubles spec regeneration everywhere: game-changing in ToA, slayer, and bossing." },
+      { id: "anguish", style: "ranged", name: "Necklace of Anguish (Demonic Gorillas)", itemId: 19547, icon: "Necklace_of_anguish.png", staticGp: 18_000_000, ironHours: 16, impact: 87, req: s => s.Ranged >= 75, autoDone: () => false, why: "+5 Ranged Strength & +15 Ranged Accuracy: mandatory BiS ranged amulet." },
       { id: "torture", style: "melee", name: "Amulet of Torture (Rancour Path)", itemId: 19553, icon: "Amulet_of_torture.png", staticGp: 16_000_000, ironHours: 16, impact: 81, req: s => s.Attack >= 75, autoDone: () => false, why: "Strong melee accuracy + strength upgrade that scales into BiS Amulet of Rancour." },
-      { id: "ferocious", style: "melee", name: "Ferocious Gloves (Alchemical Hydra)", itemId: 22981, icon: "Ferocious_gloves.png", staticGp: 9_000_000, ironHours: 20, impact: 84, req: s => s.Attack >= 80 && s.Defence >= 80, autoDone: () => false, why: "+14 Melee Strength & +16 attack bonuses — BiS melee gloves everywhere." },
+      { id: "ferocious", style: "melee", name: "Ferocious Gloves (Alchemical Hydra)", itemId: 22981, icon: "Ferocious_gloves.png", staticGp: 9_000_000, ironHours: 20, impact: 84, req: s => s.Attack >= 80 && s.Defence >= 80, autoDone: () => false, why: "+14 Melee Strength & +16 attack bonuses: BiS melee gloves everywhere." },
+      { id: "bandos", style: "melee", name: "Bandos Tassets (General Graardor)", itemId: 11834, icon: "Bandos_tassets.png", staticGp: 20_000_000, ironHours: 25, impact: 78, req: s => s.Defence >= 65, autoDone: () => false, why: "Solid +2 Melee Strength & high ranged defense (buy AFTER Fang, Rigour & 83 Con!)." },
       { id: "dwh", style: "melee", name: "Dragon Warhammer (Defense Reduction Spec)", itemId: 13576, icon: "Dragon_warhammer.png", staticGp: 22_000_000, ironHours: 40, impact: 88, req: s => s.Attack >= 60, autoDone: () => false, why: "30% boss defense reduction unlocks team & solo CoX, ToB, and Corporeal Beast." },
+      { id: "virtus", style: "magic", name: "Virtus Robe Top & Bottom (DT2 Bosses)", itemId: 26243, icon: "Virtus_robe_top.png", staticGp: 45_000_000, ironHours: 45, impact: 86, req: s => s.Magic >= 78 && s.Defence >= 75, autoDone: () => false, why: "Best-in-slot Ancient Magicks damage (+4% per piece) for Inferno, Slayer & GWD." },
       { id: "bowfa", style: "ranged", name: "Bow of Faerdhinen + Crystal Armour (CG)", itemId: 25865, icon: "Bow_of_faerdhinen_(c).png", staticGp: 135_000_000, ironHours: 65, impact: 98, req: s => s.Ranged >= 80, autoDone: () => false, why: "Unlocks efficient GWD, ToA 300+, CoX, Inferno, and Muspah without a 1.5B Tbow." },
       { id: "avernic", style: "melee", name: "Avernic Defender (Theatre of Blood)", itemId: 22477, icon: "Avernic_defender.png", staticGp: 55_000_000, ironHours: 45, impact: 86, req: s => s.Attack >= 70 && s.Defence >= 70, autoDone: () => false, why: "Permanent BiS melee offhand upgrade (+8 Melee Strength, +29/30/28 accuracy)." },
-      { id: "inferno", style: "melee", name: "Infernal Cape (TzKal-Zuk — The Inferno)", itemId: null, icon: "Infernal_cape.png", staticGp: 5_000_000, ironHours: 35, impact: 97, req: s => s.Ranged >= 90 && s.Magic >= 94 && s.Prayer >= 77, autoDone: (s, k) => (k["TzKal-Zuk"] || 0) >= 1, why: "Ultimate BiS melee cape (+8 Melee Strength) and peak OSRS PvM achievement." },
-      { id: "quiver", style: "ranged", name: "Dizana's Quiver (Sol Heredit — Colosseum)", itemId: null, icon: "Dizana's_quiver.png", staticGp: 5_000_000, ironHours: 25, impact: 96, req: s => s.Ranged >= 90 && s.Attack >= 85 && s.Prayer >= 77, autoDone: (s, k) => (k["Sol Heredit"] || 0) >= 1, why: "BiS Ranged cape (+4 Ranged Strength, +18 Accuracy, dual ammo slot)." },
-      { id: "shadow", style: "magic", name: "Tumeken's Shadow (Endgame Magic Mega-Rare)", itemId: 27277, icon: "Tumeken's_shadow_(uncharged).png", staticGp: 1_150_000_000, ironHours: 160, impact: 99, req: s => s.Magic >= 85, autoDone: () => false, why: "3x magic damage & accuracy multiplier (4x in ToA) — dominates late-game PvM." }
+      { id: "inferno", style: "melee", name: "Infernal Cape (TzKal-Zuk: The Inferno)", itemId: null, icon: "Infernal_cape.png", staticGp: 5_000_000, ironHours: 35, impact: 97, req: s => s.Ranged >= 90 && s.Magic >= 94 && s.Prayer >= 77, autoDone: (s, k) => (k["TzKal-Zuk"] || 0) >= 1, why: "Ultimate BiS melee cape (+8 Melee Strength) and peak OSRS PvM achievement." },
+      { id: "quiver", style: "ranged", name: "Dizana's Quiver (Sol Heredit: Colosseum)", itemId: null, icon: "Dizana's_quiver.png", staticGp: 5_000_000, ironHours: 25, impact: 96, req: s => s.Ranged >= 90 && s.Attack >= 85 && s.Prayer >= 77, autoDone: (s, k) => (k["Sol Heredit"] || 0) >= 1, why: "BiS Ranged cape (+4 Ranged Strength, +18 Accuracy, dual ammo slot)." },
+      { id: "shadow", style: "magic", name: "Tumeken's Shadow (Endgame Magic Mega-Rare)", itemId: 27277, icon: "Tumeken's_shadow_(uncharged).png", staticGp: 1_150_000_000, ironHours: 160, impact: 99, req: s => s.Magic >= 85, autoDone: () => false, why: "3x magic damage & accuracy multiplier (4x in ToA): dominates late-game PvM." },
+      { id: "tbow", style: "ranged", name: "Twisted Bow (Chambers of Xeric Mega-Rare)", itemId: 20997, icon: "Twisted_bow.png", staticGp: 1_550_000_000, ironHours: 200, impact: 99, req: s => s.Ranged >= 85, autoDone: () => false, why: "Scales off boss Magic level: undisputed king of CoX, Inferno, Zuk, Hydra & Zulrah." }
     ];
 
     let LIVE_PRICES = {};
     let LIVE_1H = {};
     let ITEM_MAP = {};
     let OWNED_IDS = new Set();
+    let MANUAL_OWNED = new Set(JSON.parse(localStorage.getItem("osrs_manual_owned") || "[]"));
     let BOSS_KCS = {};
     let STYLE_FILTER = "all";
+
+    function saveManualOwned() {
+      localStorage.setItem("osrs_manual_owned", JSON.stringify(Array.from(MANUAL_OWNED)));
+    }
 
     function fmtGp(v) {
       if (v >= 1e9) return (v / 1e9).toFixed(2) + "B gp";
@@ -351,17 +405,22 @@
     }
 
     function renderFlips() {
+      const q = (document.getElementById("flipSearch").value || "").trim().toLowerCase();
+      const maxGp = Number(document.getElementById("flipBudget").value) || 0;
+      const sortBy = document.getElementById("flipSort").value;
       const rows = [];
       for (const [idStr, p] of Object.entries(LIVE_PRICES)) {
         const meta = ITEM_MAP[idStr];
-        if (!meta || !p.high || !p.low || p.high < 500_000) continue;
+        if (!meta || !p.high || !p.low || p.high < 250_000) continue;
+        if (q && !meta.name.toLowerCase().includes(q)) continue;
+        if (maxGp > 0 && p.low > maxGp) continue;
         const h = LIVE_1H[idStr] || {};
         const vol1h = (h.highPriceVolume || 0) + (h.lowPriceVolume || 0);
         if (vol1h < 6) continue;
         const tax = Math.min(5_000_000, Math.floor(p.high * 0.02));
         const margin = (p.high - p.low) - tax;
         const roi = (margin / p.low) * 100;
-        if (margin < 60_000 || roi < 0.3 || roi > 12) continue;
+        if (margin < 40_000 || roi < 0.3 || roi > 15) continue;
         const lim = meta.limit || 0;
         rows.push({
           name: meta.name, icon: (meta.icon || "").replace(/ /g, "_"),
@@ -370,9 +429,10 @@
           score: margin * Math.min(vol1h, Math.max(2, lim || 8))
         });
       }
-      rows.sort((a, b) => b.score - a.score);
-      const tb = document.getElementById("flipsBody");
-      tb.innerHTML = rows.slice(0, 15).map(r => `
+      const keyMap = { score: "score", margin: "margin", roi: "roi", vol: "vol1h" };
+      const k = keyMap[sortBy] || "score";
+      rows.sort((a, b) => b[k] - a[k]);
+      document.getElementById("flipsBody").innerHTML = rows.slice(0, 20).map(r => `
         <tr>
           <td><div class="flip-name"><img src="https://oldschool.runescape.wiki/images/${encodeURIComponent(r.icon)}" onerror="this.style.display='none'" />${r.name}</div></td>
           <td>${fmtGp(r.low)}</td>
@@ -380,9 +440,9 @@
           <td style="color:var(--green);font-weight:700;">+${fmtGp(r.margin)}</td>
           <td>${r.roi.toFixed(2)}%</td>
           <td>${r.vol1h.toLocaleString()}</td>
-          <td style="color:var(--yellow);">${r.maxProfit > 0 ? fmtGp(r.maxProfit) : "—"}</td>
+          <td style="color:var(--yellow);">${r.maxProfit > 0 ? fmtGp(r.maxProfit) : "-"}</td>
         </tr>
-      `).join("") || '<tr><td colspan="7">No flips matched right now.</td></tr>';
+      `).join("") || '<tr><td colspan="7">No flips matched your filter right now.</td></tr>';
     }
 
     async function fetchHiscores() {
@@ -392,17 +452,18 @@
       errEl.style.display = "none";
       if (!rsn) { errEl.textContent = "Please enter an OSRS username first."; errEl.style.display = "block"; return; }
       localStorage.setItem("osrs_rsn", rsn);
+      try {
+        const u = new URL(window.location.href);
+        u.searchParams.set("rsn", rsn);
+        window.history.replaceState({}, "", u.toString());
+      } catch (_) {}
 
       const btn = document.getElementById("btnFetch");
-      btn.textContent = "Syncing Jagex Hiscores..."; btn.disabled = true;
+      btn.textContent = "Syncing Jagex..."; btn.disabled = true;
       try {
         const womUrl = `https://api.wiseoldman.net/v2/players/${encodeURIComponent(rsn)}`;
-        // Always POST first so Wise Old Man pulls FRESH live levels from Jagex Hiscores!
         let r = await fetch(womUrl, { method: "POST" });
-        if (!r.ok) {
-          // Fallback to GET if recently updated (rate-limited) or temporary Jagex hiccup
-          r = await fetch(womUrl);
-        }
+        if (!r.ok) r = await fetch(womUrl);
         const data = await r.json();
         if (!r.ok || data.message) throw new Error(data.message || `Player "${rsn}" not found on OSRS Hiscores.`);
 
@@ -457,6 +518,14 @@
       }
     }
 
+    function toggleOwned(uid) {
+      if (MANUAL_OWNED.has(uid)) MANUAL_OWNED.delete(uid);
+      else MANUAL_OWNED.add(uid);
+      saveManualOwned();
+      render();
+    }
+    window.toggleOwned = toggleOwned;
+
     function render() {
       const mode = document.getElementById("mode").value;
       const isIron = mode !== "main";
@@ -474,43 +543,53 @@
         Slayer: Number(document.getElementById("sly").value) || 1,
       };
 
-      const scored = UPGRADES
+      let unlockedCount = 0;
+      let remGp = 0;
+      const allEvaluated = UPGRADES.map(u => {
+        const lp = u.itemId && LIVE_PRICES[u.itemId] ? LIVE_PRICES[u.itemId].high : u.staticGp;
+        const gp = lp || u.staticGp;
+        const auto = u.autoDone ? u.autoDone(skills, BOSS_KCS) : false;
+        const owned = auto || MANUAL_OWNED.has(u.id) || (u.itemId && OWNED_IDS.has(u.itemId));
+        if (owned) unlockedCount += 1;
+        else remGp += gp;
+        const eligible = u.req(skills);
+        let roi = isIron
+          ? (u.impact * 10) / Math.sqrt(u.ironHours)
+          : (u.impact * (gp <= cash ? 1.25 : (gp <= cash * 2.5 ? 1.0 : 0.72))) / Math.log10(Math.max(500_000, gp));
+        if (!eligible) roi *= 0.55;
+        if (owned) roi = -1;
+        return { ...u, gp, eligible, owned, auto, roi };
+      });
+
+      const pct = Math.round((unlockedCount / UPGRADES.length) * 100);
+      document.getElementById("progLabel").textContent = `Account Progress: ${unlockedCount} / ${UPGRADES.length} Milestones Unlocked (${pct}%)`;
+      document.getElementById("progBudget").textContent = isIron ? "Ironman Progression Mode" : `Remaining Roadmap Value: ${fmtGp(remGp)}`;
+      document.getElementById("progFill").style.width = `${pct}%`;
+
+      const scored = allEvaluated
         .filter(u => STYLE_FILTER === "all" || u.style === STYLE_FILTER)
-        .filter(u => !(u.itemId && OWNED_IDS.has(u.itemId)))
-        .map(u => {
-          const lp = u.itemId && LIVE_PRICES[u.itemId] ? LIVE_PRICES[u.itemId].high : u.staticGp;
-          const gp = lp || u.staticGp;
-          const done = u.autoDone ? u.autoDone(skills, BOSS_KCS) : false;
-          const eligible = u.req(skills);
-          let roi = isIron
-            ? (u.impact * 10) / Math.sqrt(u.ironHours)
-            : (u.impact * (gp <= cash ? 1.25 : (gp <= cash * 2.5 ? 1.0 : 0.72))) / Math.log10(Math.max(500_000, gp));
-          if (!eligible) roi *= 0.55;
-          if (done) roi = -1;
-          return { ...u, gp, eligible, done, roi };
-        })
         .sort((a, b) => b.roi - a.roi);
 
       let rank = 0;
       document.getElementById("results").innerHTML = scored.map(u => {
-        if (!u.done) rank += 1;
+        if (!u.owned) rank += 1;
         return `
-        <div class="upgrade-item inset" style="${u.done ? 'opacity:0.55;' : ''}">
-          <div class="slot"><img src="https://oldschool.runescape.wiki/images/${u.icon}" alt="${u.name}" onerror="this.remove();this.parentElement.textContent='${u.done ? 'OK' : '#' + rank}';" /></div>
+        <div class="upgrade-item inset" style="${u.owned ? 'opacity:0.55;' : ''}">
+          <div class="slot"><img src="https://oldschool.runescape.wiki/images/${u.icon}" alt="${u.name}" onerror="this.remove();this.parentElement.textContent='${u.owned ? 'OK' : '#' + rank}';" /></div>
           <div class="u-main">
-            <div class="u-title">${u.done ? '✓ ' : '#' + rank + '  '}${u.name}</div>
-            <div class="u-meta">${isIron ? `Est. grind: ~${u.ironHours}h` : `Live GE: ${fmtGp(u.gp)}`} • ${u.style.toUpperCase()} • Impact ${u.impact}/100${u.done ? " • Unlocked!" : (u.eligible ? "" : " • Train prerequisite first")}</div>
+            <div class="u-title">${u.owned ? '✓ ' : '#' + rank + '  '}${u.name}</div>
+            <div class="u-meta">${isIron ? `Est. grind: ~${u.ironHours}h` : `Live GE: ${fmtGp(u.gp)}`} • ${u.style.toUpperCase()} • Impact ${u.impact}/100${u.auto ? " • Verified via Hiscores!" : (u.owned ? " • Marked Owned" : (u.eligible ? "" : " • Train prerequisite first"))}</div>
             <div class="u-why">${u.why}</div>
           </div>
           <div class="u-score">
-            <span class="badge ${u.done ? 'done' : ''}">${u.done ? 'UNLOCKED' : 'ROI ' + u.roi.toFixed(1)}</span>
-            <div class="price">${u.done ? 'Done' : (isIron ? `~${u.ironHours} hrs` : fmtGp(u.gp))}</div>
+            <span class="badge ${u.owned ? 'done' : ''}">${u.owned ? 'OWNED' : 'ROI ' + u.roi.toFixed(1)}</span>
+            <div class="price">${u.owned ? 'Done' : (isIron ? `~${u.ironHours} hrs` : fmtGp(u.gp))}</div>
+            ${u.auto ? '' : `<button class="own-btn ${u.owned ? 'owned' : ''}" onclick="toggleOwned('${u.id}')">${u.owned ? '✓ Owned' : 'Mark Owned'}</button>`}
           </div>
         </div>`;
       }).join("");
     }
 
-    // Tabs
     document.querySelectorAll(".tab-btn").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
@@ -520,7 +599,6 @@
       });
     });
 
-    // Style filters
     document.querySelectorAll(".fpill[data-style]").forEach(btn => {
       btn.addEventListener("click", () => {
         document.querySelectorAll(".fpill[data-style]").forEach(b => b.classList.remove("active"));
@@ -535,6 +613,24 @@
     document.getElementById("btnCalc").addEventListener("click", render);
     document.getElementById("mode").addEventListener("change", render);
     document.getElementById("btnRefreshFlips").addEventListener("click", loadAllGE);
+    document.getElementById("flipSearch").addEventListener("input", renderFlips);
+    document.getElementById("flipBudget").addEventListener("change", renderFlips);
+    document.getElementById("flipSort").addEventListener("change", renderFlips);
+    document.getElementById("btnResetOwned").addEventListener("click", () => {
+      MANUAL_OWNED.clear();
+      saveManualOwned();
+      render();
+    });
+    document.getElementById("btnShare").addEventListener("click", () => {
+      const rsn = document.getElementById("rsnInput").value.trim();
+      const u = new URL(window.location.href);
+      if (rsn) u.searchParams.set("rsn", rsn);
+      navigator.clipboard.writeText(u.toString()).then(() => {
+        const b = document.getElementById("btnShare");
+        b.textContent = "Link Copied!";
+        setTimeout(() => { b.textContent = "Share Roadmap"; }, 1800);
+      });
+    });
     document.getElementById("btnImport").addEventListener("click", () => {
       try {
         const data = JSON.parse(document.getElementById("rlJson").value.trim());
@@ -549,11 +645,17 @@
       } catch (e) { alert("Invalid RuneLite JSON: " + e.message); }
     });
 
-    // Restore saved RSN & cash
-    if (localStorage.getItem("osrs_rsn")) document.getElementById("rsnInput").value = localStorage.getItem("osrs_rsn");
+    const urlRsn = new URLSearchParams(window.location.search).get("rsn");
+    if (urlRsn) {
+      document.getElementById("rsnInput").value = urlRsn;
+    } else if (localStorage.getItem("osrs_rsn")) {
+      document.getElementById("rsnInput").value = localStorage.getItem("osrs_rsn");
+    }
     if (localStorage.getItem("osrs_cashM")) document.getElementById("cashM").value = localStorage.getItem("osrs_cashM");
 
-    loadAllGE();
+    loadAllGE().then(() => {
+      if (urlRsn) fetchHiscores();
+    });
   </script>
 </body>
 </html>
