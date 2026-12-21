@@ -777,6 +777,12 @@ function initUI() {
       }
       document.getElementById("modelStatusText").textContent = "Saved & loaded 3D model: " + f.name;
       document.getElementById("resetModelBtn").style.display = "inline-block";
+      // Auto-detect RSN from RuneLite filename like "Player BranuRS 2026-12-21_11-51-49.ply"
+      const mRsn = f.name.match(/^Player\s+(.+?)\s+\d{4}-\d{2}-\d{2}/i);
+      if (mRsn && mRsn[1] && mRsn[1].toLowerCase() !== (state.rsn || "").toLowerCase()) {
+        document.getElementById("rsnInput").value = mRsn[1];
+        fetchAccount(mRsn[1]);
+      }
     } catch (err) {
       document.getElementById("modelStatusText").textContent = err.message;
     }
