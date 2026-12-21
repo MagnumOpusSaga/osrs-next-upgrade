@@ -289,35 +289,47 @@
     .btn-check.checked { background: #175c34; color: var(--green); border-color: var(--green); }
 
     /* Roadmap & Achievements */
-    .two-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
+    .two-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 10px; }
     .road-card {
       background: var(--panel-dark); border: 1px solid var(--bevel-d); border-left: 4px solid var(--bevel-l);
-      border-radius: 5px; padding: 11px;
+      border-radius: 5px; padding: 12px; overflow: hidden; min-width: 0;
     }
     .road-card.status-done { border-left-color: var(--green); }
     .road-card.status-ready { border-left-color: var(--yellow); }
-    .road-head { display: flex; gap: 10px; align-items: center; }
-    .road-stage { font-size: 0.72rem; color: var(--orange); font-weight: 700; }
-    .road-title { font-weight: 700; font-size: 0.96rem; }
-    .road-badge { font-size: 0.7rem; font-weight: 800; padding: 3px 7px; border-radius: 3px; white-space: nowrap; }
+    .road-head { display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap; }
+    .road-head-body { flex: 1; min-width: 150px; }
+    .road-stage { font-size: 0.72rem; color: var(--orange); font-weight: 700; word-break: break-word; }
+    .road-title { font-weight: 700; font-size: 0.96rem; word-break: break-word; }
+    .road-badge {
+      font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 3px;
+      white-space: nowrap; flex-shrink: 0;
+    }
     .road-badge.status-done { background: rgba(0, 230, 118, 0.18); color: var(--green); }
     .road-badge.status-ready { background: rgba(255, 255, 0, 0.18); color: var(--yellow); }
     .road-badge.status-locked { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
-    .road-tip { margin: 7px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+    .road-tip { margin: 8px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.45; word-break: break-word; }
+    .next-goals-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .goal-box {
+      background: var(--inset); border: 1px solid var(--bevel-l); border-radius: 6px; padding: 11px 13px;
+    }
+    .goal-box small { display: block; font-size: 0.7rem; font-weight: 800; color: var(--orange); text-transform: uppercase; letter-spacing: 0.5px; }
+    .goal-box strong { display: block; font-size: 0.98rem; color: var(--yellow); margin: 3px 0; }
+    .goal-box span { font-size: 0.78rem; color: var(--muted); }
     .skill-pill-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
     .skill-pill { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
     .sp-ok { background: rgba(0, 230, 118, 0.15); color: var(--green); }
     .sp-miss { background: rgba(255, 82, 71, 0.15); color: var(--red); }
 
     .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; }
-    .ach-card { background: var(--panel-dark); border: 1px solid var(--bevel-d); border-radius: 5px; padding: 11px; }
+    .ach-card { background: var(--panel-dark); border: 1px solid var(--bevel-d); border-radius: 5px; padding: 11px; overflow: hidden; min-width: 0; }
     .ach-card.ach-unlocked { border-color: var(--green); background: linear-gradient(180deg, #253427, #1d261e); }
     .ach-top { display: flex; gap: 9px; align-items: center; }
+    .ach-top > div { min-width: 0; }
     .ach-cat { font-size: 0.7rem; color: var(--orange); font-weight: 700; }
-    .ach-title { font-weight: 700; font-size: 0.92rem; }
-    .ach-state { font-size: 0.74rem; font-weight: 800; color: var(--yellow); }
+    .ach-title { font-weight: 700; font-size: 0.92rem; word-break: break-word; }
+    .ach-state { font-size: 0.74rem; font-weight: 800; color: var(--yellow); flex-shrink: 0; }
     .ach-card.ach-unlocked .ach-state { color: var(--green); }
-    .ach-desc { font-size: 0.78rem; color: var(--muted); margin: 7px 0; }
+    .ach-desc { font-size: 0.78rem; color: var(--muted); margin: 7px 0; word-break: break-word; }
     .mini-bar { height: 5px; background: #100d0a; border-radius: 3px; overflow: hidden; }
     .mini-bar-fill { height: 100%; background: var(--orange); }
     .ach-card.ach-unlocked .mini-bar-fill { background: var(--green); }
@@ -544,6 +556,29 @@
     <section id="tab-roadmap" class="tab-panel">
       <div class="stone-card" style="margin-bottom:14px;">
         <div class="card-head">
+          <h2>Your Next 3 Immediate Account Goals</h2>
+          <div class="filter-bar" style="margin-bottom:0;">
+            <button class="filter-pill road-filter active" data-rf="all">All</button>
+            <button class="filter-pill road-filter" data-rf="ready">Ready Now</button>
+            <button class="filter-pill road-filter" data-rf="done">Completed</button>
+            <button class="filter-pill road-filter" data-rf="locked">In Progress</button>
+          </div>
+        </div>
+        <div id="nextGoalsRow" class="next-goals-grid"></div>
+      </div>
+
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head"><h2>When to Try Your First Boss &amp; Raid</h2></div>
+        <div id="firstKillGrid" class="two-col"></div>
+      </div>
+
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head"><h2>Grandmaster Quest Readiness (Live WikiSync Enabled)</h2></div>
+        <div id="questGrid" class="two-col"></div>
+      </div>
+
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head">
           <h2>Boss Loot &amp; RNG Simulator (Real OSRS Drop Rates)</h2>
           <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             <select id="lootBossSelect" class="osrs-select" style="padding:5px 10px;font-size:0.82rem;">
@@ -559,16 +594,6 @@
         <div id="lootResultBox" style="background:var(--inset);border:1px solid var(--bevel-l);border-radius:5px;padding:12px;font-size:0.86rem;color:var(--muted);">
           Pick a boss or raid above and click <strong style="color:var(--yellow);">Roll Loot!</strong> to simulate realistic OSRS drops and purples.
         </div>
-      </div>
-
-      <div class="stone-card" style="margin-bottom:14px;">
-        <div class="card-head"><h2>When to Try Your First Boss &amp; Raid</h2></div>
-        <div id="firstKillGrid" class="two-col"></div>
-      </div>
-
-      <div class="stone-card" style="margin-bottom:14px;">
-        <div class="card-head"><h2>Grandmaster Quest Readiness (Live WikiSync Enabled)</h2></div>
-        <div id="questGrid" class="two-col"></div>
       </div>
 
       <div class="stone-card">
