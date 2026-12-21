@@ -80,22 +80,29 @@ export class OSRSCharacterViewer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
 
-    // Classic OSRS Login Screen torchlight + cool moonlight rim
-    const hemi = new THREE.HemisphereLight(0xffe6c4, 0x2a2016, 0.9);
+    // Classic OSRS bright clear lighting + warm torch accent so PLY armor details pop crisply
+    const amb = new THREE.AmbientLight(0xffffff, 1.15);
+    this.scene.add(amb);
+
+    const hemi = new THREE.HemisphereLight(0xfff4e2, 0x4a3d2f, 1.1);
     this.scene.add(hemi);
 
-    const torchL = new THREE.PointLight(0xff8c24, 2.8, 12);
+    const key = new THREE.DirectionalLight(0xfff6e5, 1.35);
+    key.position.set(1.8, 3.8, 4.2);
+    this.scene.add(key);
+
+    const torchL = new THREE.PointLight(0xff9838, 1.8, 12);
     torchL.position.set(-2.5, 2.8, 2.4);
     this.scene.add(torchL);
     this.torchL = torchL;
 
-    const torchR = new THREE.PointLight(0xff6b1a, 2.2, 12);
+    const torchR = new THREE.PointLight(0xff7b28, 1.4, 12);
     torchR.position.set(2.6, 2.3, 1.8);
     this.scene.add(torchR);
     this.torchR = torchR;
 
-    const rim = new THREE.DirectionalLight(0x7fb4ff, 0.9);
-    rim.position.set(0, 3.6, -3.5);
+    const rim = new THREE.DirectionalLight(0xa6ccff, 0.85);
+    rim.position.set(0, 3.2, -3.5);
     this.scene.add(rim);
 
     this.root = new THREE.Group();
@@ -153,12 +160,10 @@ export class OSRSCharacterViewer {
       const geom = this._parseRuneLitePly(data);
       geom.computeVertexNormals();
       const hasColors = Boolean(geom.attributes.color);
-      const mat = new THREE.MeshStandardMaterial({
-        color: hasColors ? 0xffffff : 0xc9bca4,
+      const mat = new THREE.MeshLambertMaterial({
+        color: hasColors ? 0xffffff : 0xd8cbb4,
         vertexColors: hasColors,
         flatShading: true,
-        roughness: 0.65,
-        metalness: 0.08,
         side: THREE.DoubleSide
       });
       obj = new THREE.Mesh(geom, mat);
@@ -204,10 +209,10 @@ export class OSRSCharacterViewer {
           positions[i * 3] = x;
           positions[i * 3 + 1] = z;
           positions[i * 3 + 2] = -y;
-          tmpCol.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
-          colors[i * 3] = tmpCol.r;
-          colors[i * 3 + 1] = tmpCol.g;
-          colors[i * 3 + 2] = tmpCol.b;
+          // RuneLite PLY RGB values are already gamma-dark; lift gently into vivid OSRS client brightness
+          colors[i * 3] = Math.min(1.0, Math.pow(r / 255, 0.68) * 1.12);
+          colors[i * 3 + 1] = Math.min(1.0, Math.pow(g / 255, 0.68) * 1.12);
+          colors[i * 3 + 2] = Math.min(1.0, Math.pow(b / 255, 0.68) * 1.12);
         }
         const geom = new THREE.BufferGeometry();
         geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
