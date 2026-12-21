@@ -16,7 +16,7 @@ export const UPGRADES = [
   },
   {
     id: "neitiznot", style: "melee", slot: "head", visual3d: "neitiznot",
-    name: "Helm of Neitiznot (Fremennik Isles)", itemId: 10828, icon: "Helm_of_neitiznot.png",
+    name: "Helm of Neitiznot (Fremennik Isles)", itemId: 10828, icon: "Helm_of_Neitiznot.png",
     staticCost: 50000, req: { defence: 55 }, impact: 78, roi: 96, tier: "Early",
     why: "+3 Strength and +3 Prayer bonus with zero negative attack stats. BiS budget melee helm for years."
   },
@@ -124,7 +124,7 @@ export const UPGRADES = [
   },
   {
     id: "bowfa", style: "ranged", slot: "weapon", visual3d: "bowfa",
-    name: "Bow of Faerdhinen + Crystal Armor", itemId: 25865, icon: "Bow_of_faerdhinen.png",
+    name: "Bow of Faerdhinen + Crystal Armor", itemId: 25865, icon: "Bow_of_Faerdhinen.png",
     staticCost: 145000000, req: { ranged: 80, agility: 70 }, impact: 99, roi: 97, tier: "Late",
     why: "Unlocks GWD, Muspah, Zulrah, Inferno, CoX and ToA 300+ effortlessly. The ultimate pre-mega-rare setup."
   },
@@ -196,7 +196,7 @@ export const QUESTS = [
     name: "Song of the Elves",
     unlock: "Prifddinas + Corrupted Gauntlet (Bowfa) + Zalcano",
     stage: "Late",
-    icon: "Bow_of_faerdhinen.png",
+    icon: "Bow_of_Faerdhinen.png",
     reqs: { agility: 70, construction: 70, farming: 70, herblore: 70, hunter: 70, mining: 70, smithing: 70, woodcutting: 70 },
     tip: "The iconic Base-70s milestone. Unlocks Bowfa grind (zero supply cost money maker) and Prifddinas."
   },
@@ -296,7 +296,7 @@ export const FIRST_KILLS = [
     boss: "First Corrupted Gauntlet (CG)",
     kcKey: "the_corrupted_gauntlet",
     stage: "Late",
-    icon: "Bow_of_faerdhinen.png",
+    icon: "Bow_of_Faerdhinen.png",
     gph: "5.0M - 6.5M GP/h",
     reqs: { ranged: 85, magic: 85, defence: 80, prayer: 74 },
     gearTip: "Zero gear required! Learn T2 armor prep first. Best mechanical training ground in OSRS."
