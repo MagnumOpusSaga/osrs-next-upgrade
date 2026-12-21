@@ -22,11 +22,13 @@ export const GEAR_STATS = {
 
   // Head
   neitiznot: { slot: "head", name: "Helm of Neitiznot", icon: "Helm_of_Neitiznot.png", atk: 0, str: 3, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 3 },
+  obby_h:    { slot: "head", name: "Obsidian Helmet", icon: "Obsidian_helmet.png", atk: 0, str: 3, rngAtk: -5, rngStr: 0, magAtk: -5, magDmg: 0, pray: 0 },
   slayhelm:  { slot: "head", name: "Slayer Helmet (i)", icon: "Slayer_helmet_(i).png", atk: 0, str: 0, rngAtk: 3, rngStr: 0, magAtk: 3, magDmg: 0, pray: 0 },
   crystal_h: { slot: "head", name: "Crystal Helm", icon: "Crystal_helm.png", atk: 0, str: 0, rngAtk: 9, rngStr: 0, magAtk: -10, magDmg: 0, pray: 2 },
 
   // Cape
   default_c: { slot: "cape", name: "Obsidian Cape", icon: "Obsidian_cape.png", atk: 0, str: 0, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 0 },
+  fm_cape:   { slot: "cape", name: "Firemaking Cape (99)", icon: "Firemaking_cape.png", atk: 0, str: 0, rngAtk: 0, rngStr: 0, magAtk: 0, magDmg: 0, pray: 4 },
   firecape:  { slot: "cape", name: "Fire Cape", icon: "Fire_cape.png", atk: 1, str: 4, rngAtk: 1, rngStr: 0, magAtk: 1, magDmg: 0, pray: 2 },
   assembler: { slot: "cape", name: "Ava's Assembler", icon: "Ava's_assembler.png", atk: 0, str: 0, rngAtk: 8, rngStr: 2, magAtk: 0, magDmg: 0, pray: 0 },
   inferno:   { slot: "cape", name: "Infernal Cape", icon: "Infernal_cape.png", atk: 4, str: 8, rngAtk: 1, rngStr: 0, magAtk: 1, magDmg: 0, pray: 2 },
@@ -38,6 +40,7 @@ export const GEAR_STATS = {
 
   // Body
   default_b: { slot: "body", name: "Rune Platebody", icon: "Rune_platebody.png", atk: 0, str: 0, rngAtk: -15, rngStr: 0, magAtk: -30, magDmg: 0, pray: 0 },
+  obby_b:    { slot: "body", name: "Obsidian Platebody", icon: "Obsidian_platebody.png", atk: 0, str: 3, rngAtk: -15, rngStr: 0, magAtk: -30, magDmg: 0, pray: 0 },
   torso:     { slot: "body", name: "Fighter Torso", icon: "Fighter_torso.png", atk: 0, str: 4, rngAtk: 0, rngStr: 0, magAtk: -40, magDmg: 0, pray: 0 },
   bandos:    { slot: "body", name: "Bandos Chestplate", icon: "Bandos_chestplate.png", atk: 0, str: 4, rngAtk: -10, rngStr: 0, magAtk: -15, magDmg: 0, pray: 1 },
   crystal_b: { slot: "body", name: "Crystal Body", icon: "Crystal_body.png", atk: 0, str: 0, rngAtk: 31, rngStr: 0, magAtk: -18, magDmg: 0, pray: 3 },
