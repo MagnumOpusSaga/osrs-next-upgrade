@@ -358,7 +358,9 @@
         <input id="rsnInput" class="osrs-input" type="text" placeholder="Enter OSRS Username (e.g. Woox)" style="min-width:220px;" />
         <button id="fetchBtn" class="btn-osrs">Sync Account</button>
         <button id="shareBtn" class="btn-secondary">Share</button>
+        <button id="downloadCardBtn" class="btn-secondary" title="Download PNG Player Card for Discord / X">Download Card</button>
         <div class="badges-right">
+          <span class="stat-badge" id="badgeTier" style="color:var(--yellow);">DRAGON TIER</span>
           <span class="stat-badge" id="badgeCombat">CB 96</span>
           <span class="stat-badge" id="badgeTotal">Total 1,500</span>
           <span class="stat-badge badge-wiki" id="badgeWikiSync"></span>
@@ -497,6 +499,25 @@
 
     <!-- TAB 2: ROADMAP & ACHIEVEMENTS -->
     <section id="tab-roadmap" class="tab-panel">
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <h2>Boss Loot &amp; RNG Simulator (Real OSRS Drop Rates)</h2>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+            <select id="lootBossSelect" class="osrs-select" style="padding:5px 10px;font-size:0.82rem;">
+              <option value="toa">25x Tombs of Amascut (300 Invo)</option>
+              <option value="vorkath">100x Vorkath Kills</option>
+              <option value="cg">50x Corrupted Gauntlet</option>
+              <option value="cox">25x Chambers of Xeric</option>
+              <option value="zulrah">100x Zulrah Kills</option>
+            </select>
+            <button id="simLootBtn" class="btn-osrs" style="padding:6px 14px;font-size:0.82rem;">Roll Loot!</button>
+          </div>
+        </div>
+        <div id="lootResultBox" style="background:var(--inset);border:1px solid var(--bevel-l);border-radius:5px;padding:12px;font-size:0.86rem;color:var(--muted);">
+          Pick a boss or raid above and click <strong style="color:var(--yellow);">Roll Loot!</strong> to simulate realistic OSRS drops and purples.
+        </div>
+      </div>
+
       <div class="stone-card" style="margin-bottom:14px;">
         <div class="card-head"><h2>When to Try Your First Boss &amp; Raid</h2></div>
         <div id="firstKillGrid" class="two-col"></div>
