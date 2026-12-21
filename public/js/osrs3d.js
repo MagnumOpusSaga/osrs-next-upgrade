@@ -80,28 +80,28 @@ export class OSRSCharacterViewer {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.15;
 
-    // Classic OSRS bright clear lighting + warm torch accent so PLY armor details pop crisply
-    const amb = new THREE.AmbientLight(0xffffff, 1.15);
+    // Balanced OSRS lighting: keeps dark Obsidian armor rich & dark while cape/trim colors pop
+    const amb = new THREE.AmbientLight(0xffffff, 0.78);
     this.scene.add(amb);
 
-    const hemi = new THREE.HemisphereLight(0xfff4e2, 0x4a3d2f, 1.1);
+    const hemi = new THREE.HemisphereLight(0xfff0d8, 0x2b241c, 0.62);
     this.scene.add(hemi);
 
-    const key = new THREE.DirectionalLight(0xfff6e5, 1.35);
+    const key = new THREE.DirectionalLight(0xfff4e0, 0.92);
     key.position.set(1.8, 3.8, 4.2);
     this.scene.add(key);
 
-    const torchL = new THREE.PointLight(0xff9838, 1.8, 12);
+    const torchL = new THREE.PointLight(0xff9838, 1.1, 12);
     torchL.position.set(-2.5, 2.8, 2.4);
     this.scene.add(torchL);
     this.torchL = torchL;
 
-    const torchR = new THREE.PointLight(0xff7b28, 1.4, 12);
+    const torchR = new THREE.PointLight(0xff7b28, 0.85, 12);
     torchR.position.set(2.6, 2.3, 1.8);
     this.scene.add(torchR);
     this.torchR = torchR;
 
-    const rim = new THREE.DirectionalLight(0xa6ccff, 0.85);
+    const rim = new THREE.DirectionalLight(0x8bb8ff, 0.55);
     rim.position.set(0, 3.2, -3.5);
     this.scene.add(rim);
 
@@ -209,10 +209,10 @@ export class OSRSCharacterViewer {
           positions[i * 3] = x;
           positions[i * 3 + 1] = z;
           positions[i * 3 + 2] = -y;
-          // RuneLite PLY RGB values are already gamma-dark; lift gently into vivid OSRS client brightness
-          colors[i * 3] = Math.min(1.0, Math.pow(r / 255, 0.68) * 1.12);
-          colors[i * 3 + 1] = Math.min(1.0, Math.pow(g / 255, 0.68) * 1.12);
-          colors[i * 3 + 2] = Math.min(1.0, Math.pow(b / 255, 0.68) * 1.12);
+          // Keep true OSRS colors: direct linear RGB preserves dark Obsidian armor without washing out
+          colors[i * 3] = Math.min(1.0, (r / 255) * 1.05);
+          colors[i * 3 + 1] = Math.min(1.0, (g / 255) * 1.05);
+          colors[i * 3 + 2] = Math.min(1.0, (b / 255) * 1.05);
         }
         const geom = new THREE.BufferGeometry();
         geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
