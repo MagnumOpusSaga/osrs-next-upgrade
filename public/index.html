@@ -225,11 +225,11 @@
     .splat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 8px; min-height: 36px; }
     .hitsplat {
       display: inline-flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border-radius: 50%; font-weight: 800; font-size: 0.82rem; color: #fff;
-      text-shadow: 1px 1px 0 #000; animation: pop 0.22s ease-out;
+      width: 38px; height: 38px; font-weight: 800; font-size: 0.8rem; color: #fff;
+      text-shadow: 1px 1px 0 #000; image-rendering: pixelated; animation: pop 0.22s ease-out;
     }
-    .splat-red { background: radial-gradient(circle, #e52420, #8a0f0c); border: 2px solid #3b0504; }
-    .splat-blue { background: radial-gradient(circle, #2a7ae8, #123c85); border: 2px solid #091d42; }
+    .splat-red { background: url("https://oldschool.runescape.wiki/images/Damage_hitsplat.png") center/contain no-repeat; }
+    .splat-blue { background: url("https://oldschool.runescape.wiki/images/Zero_damage_hitsplat.png") center/contain no-repeat; }
     @keyframes pop { 0% { transform: scale(0.4); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 
     /* Hero #1 Upgrade */
