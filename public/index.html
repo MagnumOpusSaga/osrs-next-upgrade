@@ -3,735 +3,467 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Next OSRS Upgrade: 3D Character Planner, Quest &amp; Boss Roadmap, Achievements &amp; GE Flips</title>
+  <title>Next OSRS Upgrade: Live Hiscores Gear Planner, Boss DPS, WikiSync &amp; GE Flips</title>
   <link rel="canonical" href="https://nextosrsupgrade.com/" />
-  <meta name="description" content="Interactive Old School RuneScape 3D Character Gear Planner, Live Hiscores Quest &amp; First-Kill Boss Roadmap, Account Achievements and 2%-Tax GE Flip Finder." />
+  <meta name="description" content="Free Old School RuneScape Next Best Upgrade planner. Syncs live Hiscores, Boss KCs &amp; RuneLite WikiSync Quests, computes real Boss DPS, displays 11-slot Worn Equipment + 3D RuneLite model viewer, and finds 2%-tax GE flips." />
   <meta property="og:url" content="https://nextosrsupgrade.com/" />
   <meta property="og:site_name" content="Next OSRS Upgrade" />
-  <meta property="og:title" content="Next OSRS Upgrade: 3D Character Planner, Boss Roadmap &amp; GE Flips" />
-  <meta property="og:description" content="Spin your 3D OSRS character in real gear, auto-fetch official Hiscores &amp; Boss KCs, track First-Kill readiness and find live 2%-tax GE flips." />
+  <meta property="og:title" content="Next OSRS Upgrade 2.0: Live Hiscores, Boss DPS &amp; RuneLite Sync" />
+  <meta property="og:description" content="Enter your OSRS username to sync Hiscores, Boss KCs &amp; WikiSync Quests, simulate real Boss DPS and see your exact next gear upgrade." />
   <meta property="og:type" content="website" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Next OSRS Upgrade: 3D Character Planner &amp; Live Boss Roadmap" />
-  <meta name="twitter:description" content="Interactive 3D OSRS gear paperdoll, live Hiscores Quest &amp; Boss First-Kill timeline, Account Achievements and 2%-tax GE Flip Finder." />
   <link rel="icon" type="image/png" href="https://oldschool.runescape.wiki/images/Coins_10000.png" />
   <style>
     :root {
-      --stone-bg: #181410;
-      --panel: #3b3226;
-      --panel-dark: #2b241c;
-      --panel-inset: #1e1914;
-      --bevel-light: #6e5f4d;
-      --bevel-dark: #120f0c;
+      --bg: #171410;
+      --panel: #383025;
+      --panel-dark: #28221a;
+      --inset: #1c1712;
+      --bevel-l: #695b49;
+      --bevel-d: #100d0a;
       --orange: #ff981f;
       --yellow: #ffff00;
       --green: #00e676;
       --red: #ff5247;
       --blue: #5bc0ff;
       --white: #f5eedc;
-      --muted: #b8aa92;
+      --muted: #b6a890;
       --crimson: #8f1a16;
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: Georgia, "Times New Roman", serif;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
       color: var(--white);
       background:
-        radial-gradient(circle at 12% 0%, rgba(255, 136, 28, 0.14), transparent 34%),
-        radial-gradient(circle at 88% 0%, rgba(255, 136, 28, 0.12), transparent 34%),
-        repeating-linear-gradient(90deg, #1b1713 0, #1b1713 48px, #16130f 48px, #16130f 50px),
-        var(--stone-bg);
+        radial-gradient(circle at 10% 0%, rgba(255, 136, 28, 0.12), transparent 32%),
+        radial-gradient(circle at 90% 0%, rgba(255, 136, 28, 0.10), transparent 32%),
+        var(--bg);
       min-height: 100vh;
     }
-    .wrap {
-      max-width: 1240px;
-      margin: 0 auto;
-      padding: 18px 16px 48px;
-    }
-    /* Header Banner */
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
-      background: linear-gradient(180deg, #43382b, #2c241b);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 2px 0 var(--bevel-light), 0 8px 24px rgba(0, 0, 0, 0.55);
-      border-radius: 6px;
-      padding: 14px 18px;
-      margin-bottom: 14px;
-    }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-    .brand-icon {
-      width: 44px;
-      height: 44px;
-      background: var(--panel-inset);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 1px 0 var(--bevel-light);
-      border-radius: 4px;
-      display: grid;
-      place-items: center;
-    }
-    .brand-icon img { width: 34px; height: 34px; image-rendering: pixelated; }
-    .brand h1 {
-      margin: 0;
-      font-size: 1.45rem;
-      color: var(--yellow);
-      text-shadow: 2px 2px 0 #000;
-      letter-spacing: 0.4px;
-    }
-    .brand-sub {
-      font-family: system-ui, -apple-system, sans-serif;
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 2px;
-    }
-    .top-links {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .discord-pill, .x-pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: 4px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.84rem;
-      font-weight: 700;
-      text-decoration: none;
-      color: #fff;
-      border: 1px solid #000;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.22);
-    }
-    .discord-pill { background: #5865F2; }
-    .discord-pill:hover { background: #4752c4; }
-    .x-pill { background: #26221e; color: var(--orange); }
-    .x-pill:hover { background: #332d27; }
+    h1, h2, h3, .serif { font-family: Georgia, "Times New Roman", serif; }
+    .wrap { max-width: 1180px; margin: 0 auto; padding: 16px 16px 48px; }
 
-    /* Hiscores Search Bar */
-    .player-bar {
-      background: var(--panel);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 2px 0 var(--bevel-light);
-      border-radius: 6px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
+    /* Clean Compact Top Bar */
+    .topbar {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+      background: linear-gradient(180deg, #403629, #29221a);
+      border: 2px solid var(--bevel-d);
+      box-shadow: inset 0 1px 0 var(--bevel-l);
+      border-radius: 6px; padding: 12px 16px; margin-bottom: 12px;
     }
-    .player-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px;
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand img { width: 34px; height: 34px; image-rendering: pixelated; }
+    .brand h1 { margin: 0; font-size: 1.32rem; color: var(--yellow); text-shadow: 2px 2px 0 #000; }
+    .brand small { display: block; color: var(--muted); font-size: 0.78rem; }
+    .top-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .pill-link {
+      padding: 7px 12px; border-radius: 4px; font-size: 0.82rem; font-weight: 700;
+      text-decoration: none; color: #fff; border: 1px solid #000;
     }
+    .pill-discord { background: #5865F2; }
+    .pill-x { background: #221d18; color: var(--orange); border-color: var(--bevel-l); }
+
+    /* Unified Account Sync Bar */
+    .sync-bar {
+      background: var(--panel); border: 2px solid var(--bevel-d); box-shadow: inset 0 1px 0 var(--bevel-l);
+      border-radius: 6px; padding: 12px 14px; margin-bottom: 14px;
+    }
+    .sync-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .osrs-input, .osrs-select {
-      background: var(--panel-inset);
-      color: var(--white);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 2px 4px rgba(0,0,0,0.65);
-      border-radius: 4px;
-      padding: 9px 12px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.92rem;
+      background: var(--inset); color: var(--white); border: 2px solid var(--bevel-d);
+      border-radius: 4px; padding: 8px 12px; font-size: 0.9rem;
     }
     .osrs-input:focus { outline: 1px solid var(--orange); }
     .btn-osrs {
-      background: linear-gradient(180deg, #b0221c, #7a1410);
-      color: var(--yellow);
-      border: 2px solid #000;
-      box-shadow: inset 0 1px 0 #e05248;
-      border-radius: 4px;
-      padding: 9px 16px;
-      font-family: Georgia, serif;
-      font-weight: 700;
-      font-size: 0.92rem;
-      text-shadow: 1px 1px 0 #000;
-      cursor: pointer;
+      background: linear-gradient(180deg, #b0221c, #7a1410); color: var(--yellow);
+      border: 2px solid #000; box-shadow: inset 0 1px 0 #e05248; border-radius: 4px;
+      padding: 8px 16px; font-family: Georgia, serif; font-weight: 700; font-size: 0.9rem;
+      text-shadow: 1px 1px 0 #000; cursor: pointer;
     }
-    .btn-osrs:hover { filter: brightness(1.12); }
+    .btn-osrs:hover { filter: brightness(1.1); }
     .btn-secondary {
-      background: linear-gradient(180deg, #4f4435, #342c22);
-      color: var(--white);
-      border: 2px solid #000;
-      box-shadow: inset 0 1px 0 var(--bevel-light);
-      border-radius: 4px;
-      padding: 9px 14px;
-      font-family: system-ui, sans-serif;
-      font-weight: 600;
-      font-size: 0.86rem;
-      cursor: pointer;
+      background: var(--panel-dark); color: var(--white); border: 1px solid var(--bevel-l);
+      border-radius: 4px; padding: 8px 12px; font-size: 0.84rem; font-weight: 600; cursor: pointer;
     }
-    .btn-secondary:hover { background: #5a4d3c; }
-    .badges-right {
-      margin-left: auto;
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-    }
+    .btn-secondary:hover { background: #463c2f; }
+    .badges-right { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
     .stat-badge {
-      background: var(--panel-inset);
-      border: 1px solid var(--bevel-light);
-      padding: 5px 10px;
-      border-radius: 4px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.82rem;
-      font-weight: 700;
-      color: var(--orange);
+      background: var(--inset); border: 1px solid var(--bevel-l); padding: 5px 9px;
+      border-radius: 4px; font-size: 0.8rem; font-weight: 700; color: var(--orange);
     }
-    .status-line {
-      margin-top: 8px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.83rem;
-      color: var(--muted);
-    }
+    .badge-wiki { color: var(--green); border-color: #2c7a4b; display: none; }
+    .status-line { margin-top: 7px; font-size: 0.82rem; color: var(--muted); }
 
-    /* Navigation Tabs */
-    .tabs {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
+    /* Clean 4-Tab Nav */
+    .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; }
     .tab-btn {
-      background: var(--panel-dark);
-      color: var(--muted);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 1px 0 var(--bevel-light);
-      border-radius: 5px;
-      padding: 10px 18px;
-      font-family: Georgia, serif;
-      font-size: 0.96rem;
-      font-weight: 700;
-      cursor: pointer;
+      background: var(--panel-dark); color: var(--muted); border: 2px solid var(--bevel-d);
+      box-shadow: inset 0 1px 0 var(--bevel-l); border-radius: 5px;
+      padding: 9px 16px; font-family: Georgia, serif; font-size: 0.94rem; font-weight: 700; cursor: pointer;
     }
     .tab-btn.active {
-      background: linear-gradient(180deg, #524535, #3a3024);
-      color: var(--yellow);
-      text-shadow: 1px 1px 0 #000;
-      border-color: var(--orange);
+      background: linear-gradient(180deg, #4e4233, #352c21); color: var(--yellow);
+      border-color: var(--orange); text-shadow: 1px 1px 0 #000;
     }
     .tab-panel { display: none; }
     .tab-panel.active { display: block; }
 
-    /* Split 3D + Upgrades Layout */
-    .split-grid {
-      display: grid;
-      grid-template-columns: 400px 1fr;
-      gap: 16px;
-      align-items: start;
-    }
-    @media (max-width: 960px) {
-      .split-grid { grid-template-columns: 1fr; }
-    }
+    /* Main Split Grid */
+    .split-grid { display: grid; grid-template-columns: 360px 1fr; gap: 16px; align-items: start; }
+    @media (max-width: 920px) { .split-grid { grid-template-columns: 1fr; } }
     .stone-card {
-      background: var(--panel);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 2px 0 var(--bevel-light), 0 6px 18px rgba(0,0,0,0.45);
-      border-radius: 6px;
-      padding: 14px;
+      background: var(--panel); border: 2px solid var(--bevel-d); box-shadow: inset 0 1px 0 var(--bevel-l);
+      border-radius: 6px; padding: 14px;
     }
-    .card-title {
-      margin: 0 0 10px;
-      font-size: 1.08rem;
-      color: var(--orange);
-      text-shadow: 1px 1px 0 #000;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
+    .card-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px;
     }
+    .card-head h2 { margin: 0; font-size: 1.04rem; color: var(--orange); text-shadow: 1px 1px 0 #000; }
 
-    /* 3D Character Viewport */
-    .viewport-wrap {
+    /* Authentic OSRS 11-Slot Worn Equipment Paperdoll */
+    .view-toggle { display: flex; gap: 4px; background: var(--inset); padding: 3px; border-radius: 4px; border: 1px solid var(--bevel-d); }
+    .view-toggle-btn {
+      background: transparent; color: var(--muted); border: none; border-radius: 3px;
+      padding: 4px 10px; font-size: 0.78rem; font-weight: 700; cursor: pointer;
+    }
+    .view-toggle-btn.active { background: var(--crimson); color: var(--yellow); }
+
+    .paperdoll-stage {
+      background: radial-gradient(circle at 50% 45%, #32291f 0%, #1a1510 85%);
+      border: 2px solid var(--bevel-d); border-radius: 6px; padding: 14px 10px;
       position: relative;
-      background: radial-gradient(circle at 50% 35%, #32281d 0%, #17120e 78%);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.85);
-      border-radius: 6px;
-      overflow: hidden;
-      height: 390px;
     }
-    #osrs3dCanvas {
-      width: 100%;
-      height: 100%;
-      display: block;
+    .loadout-tag {
+      text-align: center; font-size: 0.8rem; font-weight: 700; color: var(--yellow); margin-bottom: 10px;
     }
-    .viewport-hud-top {
-      position: absolute;
-      top: 10px;
-      left: 10px;
-      right: 10px;
-      display: flex;
-      justify-content: space-between;
+    .osrs-equip-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      gap: 10px;
+      justify-content: center;
       align-items: center;
-      pointer-events: none;
     }
-    .hud-tag {
-      background: rgba(20, 16, 12, 0.85);
-      border: 1px solid var(--bevel-light);
-      padding: 4px 10px;
-      border-radius: 4px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.78rem;
-      font-weight: 700;
-      color: var(--yellow);
-    }
-    .viewport-hint {
-      position: absolute;
-      bottom: 8px;
-      left: 0;
-      right: 0;
-      text-align: center;
-      font-family: system-ui, sans-serif;
-      font-size: 0.74rem;
-      color: rgba(245, 238, 220, 0.65);
-      pointer-events: none;
-    }
-    .cam-controls, .preset-controls {
-      display: flex;
-      gap: 6px;
-      flex-wrap: wrap;
-      margin-top: 10px;
-    }
-    .mini-btn {
-      flex: 1;
-      min-width: 72px;
+    .eq-slot {
+      width: 68px; height: 68px;
       background: var(--panel-dark);
-      color: var(--white);
-      border: 1px solid var(--bevel-light);
-      border-radius: 4px;
-      padding: 6px 8px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.78rem;
-      font-weight: 600;
-      cursor: pointer;
+      border: 2px solid var(--bevel-d);
+      box-shadow: inset 0 2px 0 var(--bevel-l), inset 0 -2px 6px rgba(0,0,0,0.65);
+      border-radius: 5px;
+      display: grid; place-items: center;
+      position: relative;
     }
-    .mini-btn.active, .mini-btn:hover {
-      background: var(--crimson);
-      color: var(--yellow);
-      border-color: var(--orange);
+    .eq-slot img { max-width: 50px; max-height: 50px; image-rendering: pixelated; }
+    .slot-empty { font-size: 0.68rem; color: rgba(182, 168, 144, 0.45); font-weight: 700; text-transform: uppercase; }
+    .eq-spacer { visibility: hidden; }
+    .eq-stats-line {
+      display: flex; justify-content: space-around; flex-wrap: wrap; gap: 6px;
+      margin-top: 12px; padding-top: 10px; border-top: 1px solid #3a3126;
+      font-size: 0.78rem; color: var(--muted);
     }
+    .eq-stats-line strong { color: var(--green); }
 
-    /* Quick Stats Editor */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 8px;
-      margin-top: 12px;
+    /* 3D Viewer Box */
+    .viewport-wrap {
+      background: radial-gradient(circle at 50% 35%, #32281d 0%, #17120e 78%);
+      border: 2px solid var(--bevel-d); border-radius: 6px; overflow: hidden; height: 320px; position: relative;
     }
-    .stat-box {
-      background: var(--panel-inset);
-      border: 1px solid var(--bevel-dark);
-      border-radius: 4px;
-      padding: 6px;
-      text-align: center;
+    #osrs3dCanvas { width: 100%; height: 100%; display: block; }
+    .model-bar { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+    .model-note { font-size: 0.75rem; color: var(--muted); margin-top: 6px; }
+
+    /* Presets & Stats Drawer */
+    .preset-row { display: flex; gap: 5px; margin-top: 10px; flex-wrap: wrap; }
+    .preset-btn {
+      flex: 1; background: var(--panel-dark); color: var(--muted); border: 1px solid var(--bevel-l);
+      border-radius: 4px; padding: 6px; font-size: 0.76rem; font-weight: 700; cursor: pointer;
     }
-    .stat-box label {
-      display: block;
-      font-family: system-ui, sans-serif;
-      font-size: 0.72rem;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
+    .preset-btn.active { background: var(--orange); color: #14110d; border-color: var(--yellow); }
+    .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+    .stat-box { background: var(--inset); border: 1px solid var(--bevel-d); border-radius: 4px; padding: 5px; text-align: center; }
+    .stat-box label { display: block; font-size: 0.7rem; color: var(--muted); margin-bottom: 2px; }
     .stat-box input {
-      width: 100%;
-      background: #14110d;
-      color: var(--yellow);
-      border: 1px solid var(--bevel-light);
-      border-radius: 3px;
-      text-align: center;
-      font-family: system-ui, sans-serif;
-      font-weight: 700;
-      font-size: 0.9rem;
-      padding: 4px;
+      width: 100%; background: #120f0c; color: var(--yellow); border: 1px solid var(--bevel-l);
+      border-radius: 3px; text-align: center; font-weight: 700; font-size: 0.85rem; padding: 3px;
     }
 
-    /* Hero #1 Upgrade Card */
+    /* Boss DPS Bar */
+    .dps-card {
+      background: var(--inset); border: 1px solid var(--bevel-l); border-radius: 6px;
+      padding: 12px; margin-bottom: 12px;
+    }
+    .dps-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+    .dps-head strong { color: var(--orange); font-size: 0.88rem; }
+    .dps-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .dps-stat { background: var(--panel-dark); border-radius: 4px; padding: 8px; text-align: center; }
+    .dps-stat small { display: block; font-size: 0.72rem; color: var(--muted); }
+    .dps-stat strong { font-size: 1.05rem; color: var(--yellow); }
+    .dps-delta { margin-top: 8px; font-size: 0.82rem; }
+    .dps-pill { display: inline-block; background: var(--panel-dark); padding: 4px 10px; border-radius: 4px; color: var(--muted); }
+    .dps-pill.dps-up { background: rgba(0, 230, 118, 0.15); color: var(--green); border: 1px solid rgba(0, 230, 118, 0.4); }
+
+    /* Hero #1 Upgrade */
     .hero-card {
-      background: linear-gradient(180deg, #453828, #2b2219);
-      border: 2px solid var(--orange);
-      border-radius: 6px;
-      padding: 16px;
-      margin-bottom: 14px;
+      background: linear-gradient(180deg, #433627, #292118); border: 2px solid var(--orange);
+      border-radius: 6px; padding: 14px; margin-bottom: 12px;
     }
-    .hero-top { display: flex; gap: 14px; align-items: center; }
+    .hero-top { display: flex; gap: 12px; align-items: center; }
     .item-slot-lg {
-      width: 64px;
-      height: 64px;
-      flex-shrink: 0;
-      background: var(--panel-inset);
-      border: 2px solid var(--bevel-dark);
-      box-shadow: inset 0 1px 0 var(--bevel-light);
-      border-radius: 6px;
-      display: grid;
-      place-items: center;
+      width: 58px; height: 58px; flex-shrink: 0; background: var(--inset); border: 2px solid var(--bevel-d);
+      border-radius: 6px; display: grid; place-items: center;
     }
-    .item-slot-lg img { max-width: 48px; max-height: 48px; image-rendering: pixelated; }
+    .item-slot-lg img { max-width: 44px; max-height: 44px; image-rendering: pixelated; }
     .item-slot-sm {
-      width: 44px;
-      height: 44px;
-      flex-shrink: 0;
-      background: var(--panel-inset);
-      border: 1px solid var(--bevel-dark);
-      border-radius: 4px;
-      display: grid;
-      place-items: center;
+      width: 42px; height: 42px; flex-shrink: 0; background: var(--inset); border: 1px solid var(--bevel-d);
+      border-radius: 4px; display: grid; place-items: center;
     }
-    .item-slot-sm img { max-width: 34px; max-height: 34px; image-rendering: pixelated; }
-    .hero-kicker {
-      font-family: system-ui, sans-serif;
-      font-size: 0.74rem;
-      font-weight: 800;
-      letter-spacing: 0.8px;
-      color: var(--orange);
-    }
-    .hero-title {
-      margin: 2px 0 6px;
-      font-size: 1.3rem;
-      color: var(--yellow);
-      text-shadow: 1px 1px 0 #000;
-    }
-    .hero-why {
-      margin: 10px 0 12px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.9rem;
-      line-height: 1.45;
-      color: var(--white);
-    }
+    .item-slot-sm img { max-width: 32px; max-height: 32px; image-rendering: pixelated; }
+    .hero-kicker { font-size: 0.72rem; font-weight: 800; letter-spacing: 0.7px; color: var(--orange); }
+    .hero-title { margin: 2px 0 6px; font-size: 1.2rem; color: var(--yellow); text-shadow: 1px 1px 0 #000; }
+    .hero-why { margin: 8px 0 10px; font-size: 0.88rem; line-height: 1.4; color: var(--white); }
     .hero-actions { display: flex; gap: 8px; flex-wrap: wrap; }
-
     .pill-row { display: flex; gap: 6px; flex-wrap: wrap; }
-    .pill {
-      font-family: system-ui, sans-serif;
-      font-size: 0.76rem;
-      font-weight: 700;
-      padding: 3px 8px;
-      border-radius: 3px;
-    }
+    .pill { font-size: 0.74rem; font-weight: 700; padding: 2px 8px; border-radius: 3px; }
     .pill-gold { background: rgba(255, 152, 31, 0.2); color: var(--yellow); border: 1px solid var(--orange); }
-    .pill-green { background: rgba(0, 230, 118, 0.16); color: var(--green); border: 1px solid var(--green); }
-    .pill-red { background: rgba(255, 82, 71, 0.16); color: var(--red); border: 1px solid var(--red); }
-    .pill-blue { background: rgba(91, 192, 255, 0.16); color: var(--blue); border: 1px solid var(--blue); }
-    .pill-orange { background: rgba(255, 152, 31, 0.16); color: var(--orange); border: 1px solid var(--orange); }
+    .pill-green { background: rgba(0, 230, 118, 0.15); color: var(--green); border: 1px solid var(--green); }
+    .pill-red { background: rgba(255, 82, 71, 0.15); color: var(--red); border: 1px solid var(--red); }
+    .pill-orange { background: rgba(255, 152, 31, 0.15); color: var(--orange); border: 1px solid var(--orange); }
 
-    /* Progress Bar */
-    .progress-wrap {
-      background: var(--panel-inset);
-      border: 1px solid var(--bevel-dark);
-      border-radius: 5px;
-      padding: 10px 12px;
-      margin-bottom: 12px;
-    }
-    .progress-head {
-      display: flex;
-      justify-content: space-between;
-      font-family: system-ui, sans-serif;
-      font-size: 0.82rem;
-      font-weight: 700;
-      margin-bottom: 6px;
-    }
-    .bar-track {
-      height: 10px;
-      background: #120f0c;
-      border-radius: 5px;
-      overflow: hidden;
-      border: 1px solid var(--bevel-light);
-    }
-    .bar-fill {
-      height: 100%;
-      background: linear-gradient(90deg, #ff981f, #00e676);
-      width: 0%;
-      transition: width 0.3s ease;
-    }
-
-    /* Filter Pills & Upgrade Rows */
+    /* Progress & Upgrade Rows */
+    .progress-wrap { background: var(--inset); border: 1px solid var(--bevel-d); border-radius: 5px; padding: 9px 11px; margin-bottom: 10px; }
+    .progress-head { display: flex; justify-content: space-between; font-size: 0.8rem; font-weight: 700; margin-bottom: 5px; }
+    .bar-track { height: 9px; background: #100d0a; border-radius: 5px; overflow: hidden; }
+    .bar-fill { height: 100%; background: linear-gradient(90deg, #ff981f, #00e676); width: 0%; transition: width 0.3s; }
     .filter-bar { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
     .filter-pill {
-      background: var(--panel-dark);
-      color: var(--muted);
-      border: 1px solid var(--bevel-light);
-      border-radius: 4px;
-      padding: 5px 12px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.8rem;
-      font-weight: 600;
-      cursor: pointer;
+      background: var(--panel-dark); color: var(--muted); border: 1px solid var(--bevel-l);
+      border-radius: 4px; padding: 5px 11px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
     }
-    .filter-pill.active {
-      background: var(--orange);
-      color: #14110d;
-      border-color: var(--yellow);
-    }
+    .filter-pill.active { background: var(--orange); color: #14110d; border-color: var(--yellow); }
     .upg-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      background: var(--panel-dark);
-      border: 1px solid var(--bevel-dark);
-      border-radius: 5px;
-      padding: 10px 12px;
-      margin-bottom: 8px;
+      display: flex; align-items: center; gap: 10px; background: var(--panel-dark);
+      border: 1px solid var(--bevel-d); border-radius: 5px; padding: 9px 11px; margin-bottom: 7px;
     }
-    .upg-row.upg-owned { opacity: 0.62; border-color: #2b5a3c; }
+    .upg-row.upg-owned { opacity: 0.58; border-color: #2b5a3c; }
     .upg-info { flex: 1; min-width: 0; }
-    .upg-name { font-weight: 700; color: var(--white); font-size: 0.95rem; }
-    .tier-chip {
-      font-family: system-ui, sans-serif;
-      font-size: 0.7rem;
-      background: var(--panel-inset);
-      color: var(--muted);
-      padding: 2px 6px;
-      border-radius: 3px;
-      margin-left: 6px;
-    }
-    .upg-meta {
-      font-family: system-ui, sans-serif;
-      font-size: 0.8rem;
-      color: var(--orange);
-      margin: 2px 0;
-    }
-    .upg-desc {
-      font-family: system-ui, sans-serif;
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-    .mini-tag {
-      font-size: 0.72rem;
-      padding: 1px 6px;
-      border-radius: 3px;
-      margin-left: 6px;
-    }
-    .tag-ok { background: rgba(0, 230, 118, 0.16); color: var(--green); }
-    .tag-miss { background: rgba(255, 82, 71, 0.16); color: var(--red); }
+    .upg-name { font-weight: 700; font-size: 0.92rem; }
+    .tier-chip { font-size: 0.68rem; background: var(--inset); color: var(--muted); padding: 2px 5px; border-radius: 3px; margin-left: 5px; }
+    .upg-meta { font-size: 0.78rem; color: var(--orange); margin: 2px 0; }
+    .upg-desc { font-size: 0.78rem; color: var(--muted); }
+    .mini-tag { font-size: 0.7rem; padding: 1px 6px; border-radius: 3px; margin-left: 5px; }
+    .tag-ok { background: rgba(0, 230, 118, 0.15); color: var(--green); }
+    .tag-miss { background: rgba(255, 82, 71, 0.15); color: var(--red); }
     .btn-check {
-      background: var(--panel-inset);
-      color: var(--white);
-      border: 1px solid var(--bevel-light);
-      border-radius: 4px;
-      padding: 7px 12px;
-      font-family: system-ui, sans-serif;
-      font-size: 0.8rem;
-      font-weight: 700;
-      cursor: pointer;
-      white-space: nowrap;
+      background: var(--inset); color: var(--white); border: 1px solid var(--bevel-l);
+      border-radius: 4px; padding: 6px 11px; font-size: 0.78rem; font-weight: 700; cursor: pointer; white-space: nowrap;
     }
-    .btn-check.checked {
-      background: #175c34;
-      color: var(--green);
-      border-color: var(--green);
-    }
+    .btn-check.checked { background: #175c34; color: var(--green); border-color: var(--green); }
 
-    /* Roadmap & Achievements Grids */
-    .two-col {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-      gap: 12px;
-    }
+    /* Roadmap & Achievements */
+    .two-col { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 10px; }
     .road-card {
-      background: var(--panel-dark);
-      border: 1px solid var(--bevel-dark);
-      border-left: 4px solid var(--bevel-light);
-      border-radius: 5px;
-      padding: 12px;
+      background: var(--panel-dark); border: 1px solid var(--bevel-d); border-left: 4px solid var(--bevel-l);
+      border-radius: 5px; padding: 11px;
     }
     .road-card.status-done { border-left-color: var(--green); }
     .road-card.status-ready { border-left-color: var(--yellow); }
     .road-head { display: flex; gap: 10px; align-items: center; }
-    .road-stage { font-family: system-ui, sans-serif; font-size: 0.74rem; color: var(--orange); font-weight: 700; }
-    .road-title { font-weight: 700; font-size: 1rem; color: var(--white); }
-    .road-badge {
-      font-family: system-ui, sans-serif;
-      font-size: 0.72rem;
-      font-weight: 800;
-      padding: 4px 8px;
-      border-radius: 3px;
-      white-space: nowrap;
-    }
+    .road-stage { font-size: 0.72rem; color: var(--orange); font-weight: 700; }
+    .road-title { font-weight: 700; font-size: 0.96rem; }
+    .road-badge { font-size: 0.7rem; font-weight: 800; padding: 3px 7px; border-radius: 3px; white-space: nowrap; }
     .road-badge.status-done { background: rgba(0, 230, 118, 0.18); color: var(--green); }
     .road-badge.status-ready { background: rgba(255, 255, 0, 0.18); color: var(--yellow); }
     .road-badge.status-locked { background: rgba(255, 255, 255, 0.08); color: var(--muted); }
-    .road-tip {
-      margin: 8px 0 0;
-      font-family: system-ui, sans-serif;
-      font-size: 0.82rem;
-      color: var(--muted);
-      line-height: 1.4;
-    }
-    .skill-pill-row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 8px; }
-    .skill-pill {
-      font-family: system-ui, sans-serif;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 3px;
-    }
-    .sp-ok { background: rgba(0, 230, 118, 0.16); color: var(--green); }
-    .sp-miss { background: rgba(255, 82, 71, 0.16); color: var(--red); }
+    .road-tip { margin: 7px 0 0; font-size: 0.8rem; color: var(--muted); line-height: 1.4; }
+    .skill-pill-row { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+    .skill-pill { font-size: 0.7rem; font-weight: 700; padding: 2px 6px; border-radius: 3px; }
+    .sp-ok { background: rgba(0, 230, 118, 0.15); color: var(--green); }
+    .sp-miss { background: rgba(255, 82, 71, 0.15); color: var(--red); }
 
-    /* Achievements */
-    .ach-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
-      gap: 10px;
-    }
-    .ach-card {
-      background: var(--panel-dark);
-      border: 1px solid var(--bevel-dark);
-      border-radius: 5px;
-      padding: 12px;
-    }
-    .ach-card.ach-unlocked {
-      border-color: var(--green);
-      background: linear-gradient(180deg, #273629, #1f2820);
-    }
-    .ach-top { display: flex; gap: 10px; align-items: center; }
-    .ach-cat { font-family: system-ui, sans-serif; font-size: 0.72rem; color: var(--orange); font-weight: 700; }
-    .ach-title { font-weight: 700; font-size: 0.95rem; color: var(--white); }
-    .ach-state { font-family: system-ui, sans-serif; font-size: 0.75rem; font-weight: 800; color: var(--yellow); }
+    .ach-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 9px; }
+    .ach-card { background: var(--panel-dark); border: 1px solid var(--bevel-d); border-radius: 5px; padding: 11px; }
+    .ach-card.ach-unlocked { border-color: var(--green); background: linear-gradient(180deg, #253427, #1d261e); }
+    .ach-top { display: flex; gap: 9px; align-items: center; }
+    .ach-cat { font-size: 0.7rem; color: var(--orange); font-weight: 700; }
+    .ach-title { font-weight: 700; font-size: 0.92rem; }
+    .ach-state { font-size: 0.74rem; font-weight: 800; color: var(--yellow); }
     .ach-card.ach-unlocked .ach-state { color: var(--green); }
-    .ach-desc { font-family: system-ui, sans-serif; font-size: 0.8rem; color: var(--muted); margin: 8px 0; }
-    .mini-bar { height: 6px; background: #120f0c; border-radius: 3px; overflow: hidden; }
+    .ach-desc { font-size: 0.78rem; color: var(--muted); margin: 7px 0; }
+    .mini-bar { height: 5px; background: #100d0a; border-radius: 3px; overflow: hidden; }
     .mini-bar-fill { height: 100%; background: var(--orange); }
     .ach-card.ach-unlocked .mini-bar-fill { background: var(--green); }
 
-    /* GE Pulse & Table */
-    .pulse-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-      gap: 10px;
-      margin-bottom: 14px;
-    }
-    .pulse-mini-card {
-      background: var(--panel-dark);
-      border: 1px solid var(--bevel-light);
-      border-radius: 5px;
-      padding: 10px 12px;
-      font-family: system-ui, sans-serif;
-    }
-    .pulse-mini-name { font-weight: 700; color: var(--white); font-size: 0.9rem; }
-    .pulse-mini-profit { color: var(--green); font-weight: 800; font-size: 0.92rem; margin: 3px 0; }
-    .pulse-mini-sub { color: var(--muted); font-size: 0.76rem; }
+    /* GE Flips */
+    .pulse-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; margin-bottom: 12px; }
+    .pulse-mini-card { background: var(--panel-dark); border: 1px solid var(--bevel-l); border-radius: 5px; padding: 10px; }
+    .pulse-mini-name { font-weight: 700; font-size: 0.88rem; }
+    .pulse-mini-profit { color: var(--green); font-weight: 800; font-size: 0.9rem; margin: 3px 0; }
+    .pulse-mini-sub { color: var(--muted); font-size: 0.75rem; }
     .table-wrap { overflow-x: auto; }
-    table { width: 100%; border-collapse: collapse; font-family: system-ui, sans-serif; font-size: 0.86rem; }
-    th, td { padding: 9px 10px; text-align: left; border-bottom: 1px solid #2b241c; }
-    th { background: var(--panel-inset); color: var(--orange); font-size: 0.78rem; text-transform: uppercase; }
-    tr:hover td { background: rgba(255, 152, 31, 0.06); }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 10px; text-align: left; border-bottom: 1px solid #28221a; }
+    th { background: var(--inset); color: var(--orange); font-size: 0.76rem; text-transform: uppercase; }
 
-    footer {
-      margin-top: 28px;
-      text-align: center;
-      font-family: system-ui, sans-serif;
-      font-size: 0.8rem;
-      color: var(--muted);
+    /* Plugin & Pro Setup Tab */
+    .guide-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 14px; margin-top: 12px; }
+    .guide-step {
+      background: var(--panel-dark); border: 1px solid var(--bevel-l); border-radius: 6px; padding: 16px;
     }
+    .step-num {
+      display: inline-block; background: var(--crimson); color: var(--yellow);
+      font-weight: 800; font-size: 0.76rem; padding: 3px 9px; border-radius: 3px; margin-bottom: 8px;
+    }
+    .guide-step h3 { margin: 0 0 8px; color: var(--yellow); font-size: 1.05rem; }
+    .guide-step p { margin: 0; font-size: 0.86rem; color: var(--muted); line-height: 1.5; }
+    .plugin-hero {
+      background: linear-gradient(135deg, #3e2e1f, #221b14); border: 2px solid var(--orange);
+      border-radius: 6px; padding: 20px; margin-bottom: 16px;
+    }
+    .plugin-hero h2 { margin: 0 0 8px; color: var(--yellow); font-size: 1.35rem; }
+    .plugin-hero p { margin: 0 0 14px; color: var(--white); font-size: 0.92rem; line-height: 1.5; max-width: 780px; }
+
+    footer { margin-top: 28px; text-align: center; font-size: 0.78rem; color: var(--muted); }
     footer a { color: var(--orange); text-decoration: none; }
   </style>
 </head>
 <body>
   <div class="wrap">
-    <!-- Top Brand Header -->
+    <!-- Top Header -->
     <header class="topbar">
       <div class="brand">
-        <div class="brand-icon">
-          <img src="https://oldschool.runescape.wiki/images/Coins_10000.png" alt="OSRS Coins" />
-        </div>
+        <img src="https://oldschool.runescape.wiki/images/Coins_10000.png" alt="OSRS Coins" />
         <div>
           <h1>Next OSRS Upgrade</h1>
-          <div class="brand-sub">3D Gear Planner &bull; Live Hiscores Quest &amp; Boss Roadmap &bull; Achievements &bull; 2%-Tax GE Flips</div>
+          <small>Live Hiscores &bull; RuneLite WikiSync &bull; Boss DPS &bull; 2%-Tax GE Flips</small>
         </div>
       </div>
-      <div class="top-links">
-        <a class="discord-pill" href="https://discord.gg/yk6vk6Aadp" target="_blank" rel="noopener">Join OSRS Pulse Discord</a>
-        <a class="x-pill" href="https://x.com/OSRSLivePulse" target="_blank" rel="noopener">@OSRSLivePulse</a>
+      <div class="top-actions">
+        <a class="pill-link pill-discord" href="https://discord.gg/yk6vk6Aadp" target="_blank" rel="noopener">Discord Alerts</a>
+        <a class="pill-link pill-x" href="https://x.com/OSRSLivePulse" target="_blank" rel="noopener">@OSRSLivePulse</a>
       </div>
     </header>
 
-    <!-- Live Hiscores Player Bar -->
-    <section class="player-bar">
-      <div class="player-row">
-        <input id="rsnInput" class="osrs-input" type="text" placeholder="Enter OSRS Username (e.g. Zezima)" style="min-width:230px;" />
-        <button id="fetchBtn" class="btn-osrs">Fetch Live Hiscores</button>
-        <button id="shareBtn" class="btn-secondary">Share Roadmap</button>
-        <select id="modeSelect" class="osrs-select">
-          <option value="main">Main Account</option>
-          <option value="ironman">Ironman / GIM</option>
-        </select>
-        <input id="cashInput" class="osrs-input" type="number" min="0" step="1" style="width:110px;" title="Cash Stack in Millions GP" placeholder="Cash (M)" />
+    <!-- Account Sync Bar -->
+    <section class="sync-bar">
+      <div class="sync-row">
+        <input id="rsnInput" class="osrs-input" type="text" placeholder="Enter OSRS Username (e.g. Woox)" style="min-width:220px;" />
+        <button id="fetchBtn" class="btn-osrs">Sync Account</button>
+        <button id="shareBtn" class="btn-secondary">Share</button>
         <div class="badges-right">
-          <span class="stat-badge" id="badgeMode">Main</span>
-          <span class="stat-badge" id="badgeCombat">Combat 96</span>
+          <span class="stat-badge" id="badgeCombat">CB 96</span>
           <span class="stat-badge" id="badgeTotal">Total 1,500</span>
-          <span class="stat-badge" id="badgeBossKc">Boss KC 0</span>
+          <span class="stat-badge badge-wiki" id="badgeWikiSync"></span>
         </div>
       </div>
-      <div class="status-line" id="hiscoreStatus">Enter your OSRS name to sync official Hiscores &amp; Boss KCs, or edit your stats below.</div>
+      <div class="status-line" id="hiscoreStatus">Enter your OSRS username to sync live Hiscores, Boss KCs &amp; RuneLite WikiSync Quests.</div>
     </section>
 
-    <!-- Navigation Tabs -->
+    <!-- 4 Clean Tabs -->
     <nav class="tabs">
-      <button class="tab-btn active" data-tab="tab-character">3D Character &amp; Next Upgrade</button>
-      <button class="tab-btn" data-tab="tab-roadmap">Quest &amp; First-Kill Roadmap</button>
-      <button class="tab-btn" data-tab="tab-achievements">Achievements</button>
-      <button class="tab-btn" data-tab="tab-ge">Live GE Pulse &amp; Flips</button>
+      <button class="tab-btn active" data-tab="tab-gear">Gear &amp; Boss DPS</button>
+      <button class="tab-btn" data-tab="tab-roadmap">Roadmap &amp; Achievements</button>
+      <button class="tab-btn" data-tab="tab-ge">GE Pulse &amp; Flips</button>
+      <button class="tab-btn" data-tab="tab-plugin">RuneLite Plugin &amp; Setup</button>
     </nav>
 
-    <!-- TAB 1: 3D CHARACTER & NEXT UPGRADE -->
-    <section id="tab-character" class="tab-panel active">
+    <!-- TAB 1: GEAR & BOSS DPS -->
+    <section id="tab-gear" class="tab-panel active">
       <div class="split-grid">
-        <!-- Left: Interactive 3D Character Viewer + Core Stats -->
+        <!-- Left: Authentic 11-Slot Worn Equipment OR 3D RuneLite Model Viewer -->
         <div class="stone-card">
-          <div class="card-title">
-            <span>3D Character Preview</span>
-            <span style="font-family:system-ui;font-size:0.75rem;color:var(--muted);">Interactive WebGL</span>
-          </div>
-          <div class="viewport-wrap">
-            <canvas id="osrs3dCanvas"></canvas>
-            <div class="viewport-hud-top">
-              <span class="hud-tag" id="char3dLoadoutTag">Your Owned Gear</span>
+          <div class="card-head">
+            <h2>Character Gear</h2>
+            <div class="view-toggle">
+              <button class="view-toggle-btn active" data-view="paperdoll">Worn Gear</button>
+              <button class="view-toggle-btn" data-view="3d">3D Viewer</button>
             </div>
-            <div class="viewport-hint">Drag to rotate 360&deg; &bull; Scroll to zoom</div>
           </div>
 
-          <div class="cam-controls">
-            <button class="mini-btn" id="camHeroBtn">3/4 View</button>
-            <button class="mini-btn" id="camFrontBtn">Front</button>
-            <button class="mini-btn" id="camCapeBtn">Cape Back</button>
-            <button class="mini-btn" id="camSpinBtn">Spin: ON</button>
+          <!-- Authentic OSRS 11-Slot Paperdoll -->
+          <div id="paperdollBox" class="paperdoll-stage">
+            <div class="loadout-tag" id="charLoadoutTag">Your Worn Gear</div>
+            <div class="osrs-equip-grid">
+              <div class="eq-spacer"></div>
+              <div class="eq-slot" id="slot_head"></div>
+              <div class="eq-spacer"></div>
+
+              <div class="eq-slot" id="slot_cape"></div>
+              <div class="eq-slot" id="slot_neck"></div>
+              <div class="eq-slot" id="slot_ammo"></div>
+
+              <div class="eq-slot" id="slot_weapon"></div>
+              <div class="eq-slot" id="slot_body"></div>
+              <div class="eq-slot" id="slot_offhand"></div>
+
+              <div class="eq-spacer"></div>
+              <div class="eq-slot" id="slot_legs"></div>
+              <div class="eq-spacer"></div>
+
+              <div class="eq-slot" id="slot_hands"></div>
+              <div class="eq-slot" id="slot_boots"></div>
+              <div class="eq-slot" id="slot_ring"></div>
+            </div>
+            <div class="eq-stats-line" id="eqStatsLine"></div>
           </div>
 
-          <div class="preset-controls">
-            <button class="mini-btn preset-btn active" data-preset="owned">My Gear</button>
-            <button class="mini-btn preset-btn" data-preset="mid">Mid-Game</button>
-            <button class="mini-btn preset-btn" data-preset="bowfa">Bowfa</button>
-            <button class="mini-btn preset-btn" data-preset="endgame">Endgame</button>
+          <!-- Interactive 3D Viewer + RuneLite Model Dumper .OBJ/.GLTF Support -->
+          <div id="viewer3dBox" style="display:none;">
+            <div class="viewport-wrap">
+              <canvas id="osrs3dCanvas"></canvas>
+            </div>
+            <div class="model-bar">
+              <input id="modelFileInput" type="file" accept=".obj,.gltf,.glb" style="display:none;" />
+              <button id="loadModelBtn" class="btn-osrs" style="flex:1;font-size:0.82rem;">Load RuneLite .OBJ / .GLTF</button>
+              <button id="resetModelBtn" class="btn-secondary" style="display:none;">Reset</button>
+            </div>
+            <div class="model-note" id="modelStatusText">Drag to spin 360&deg; or drop your real character exported with RuneLite Model Dumper.</div>
           </div>
 
-          <div class="stats-grid">
-            <div class="stat-box"><label>Attack</label><input id="stat_attack" type="number" min="1" max="99" value="75" /></div>
-            <div class="stat-box"><label>Strength</label><input id="stat_strength" type="number" min="1" max="99" value="80" /></div>
-            <div class="stat-box"><label>Defence</label><input id="stat_defence" type="number" min="1" max="99" value="72" /></div>
-            <div class="stat-box"><label>Ranged</label><input id="stat_ranged" type="number" min="1" max="99" value="78" /></div>
-            <div class="stat-box"><label>Prayer</label><input id="stat_prayer" type="number" min="1" max="99" value="70" /></div>
-            <div class="stat-box"><label>Magic</label><input id="stat_magic" type="number" min="1" max="99" value="76" /></div>
-            <div class="stat-box"><label>Slayer</label><input id="stat_slayer" type="number" min="1" max="99" value="68" /></div>
-            <div class="stat-box"><label>Constr.</label><input id="stat_construction" type="number" min="1" max="99" value="65" /></div>
+          <div class="preset-row">
+            <button class="preset-btn active" data-preset="owned">My Gear</button>
+            <button class="preset-btn" data-preset="mid">Mid-Game</button>
+            <button class="preset-btn" data-preset="bowfa">Bowfa</button>
+            <button class="preset-btn" data-preset="endgame">Endgame</button>
+          </div>
+
+          <button id="toggleStatsBtn" class="btn-secondary" style="width:100%;margin-top:10px;">Edit Stats &amp; Cash</button>
+          <div id="statsDrawer" style="display:none;">
+            <div class="sync-row" style="margin-top:10px;">
+              <select id="modeSelect" class="osrs-select" style="flex:1;">
+                <option value="main">Main Account</option>
+                <option value="ironman">Ironman / GIM</option>
+              </select>
+              <input id="cashInput" class="osrs-input" type="number" min="0" step="1" style="width:100px;" title="Cash Stack (Millions GP)" placeholder="Cash M" />
+            </div>
+            <div class="stats-grid">
+              <div class="stat-box"><label>Atk</label><input id="stat_attack" type="number" min="1" max="99" value="75" /></div>
+              <div class="stat-box"><label>Str</label><input id="stat_strength" type="number" min="1" max="99" value="80" /></div>
+              <div class="stat-box"><label>Def</label><input id="stat_defence" type="number" min="1" max="99" value="72" /></div>
+              <div class="stat-box"><label>Rng</label><input id="stat_ranged" type="number" min="1" max="99" value="78" /></div>
+              <div class="stat-box"><label>Pray</label><input id="stat_prayer" type="number" min="1" max="99" value="70" /></div>
+              <div class="stat-box"><label>Mag</label><input id="stat_magic" type="number" min="1" max="99" value="76" /></div>
+              <div class="stat-box"><label>Slay</label><input id="stat_slayer" type="number" min="1" max="99" value="68" /></div>
+              <div class="stat-box"><label>Con</label><input id="stat_construction" type="number" min="1" max="99" value="65" /></div>
+            </div>
           </div>
         </div>
 
-        <!-- Right: #1 Next Upgrade + 24 Milestones -->
+        <!-- Right: Live Boss DPS Simulator + #1 Next Upgrade + Checklist -->
         <div class="stone-card">
+          <div class="dps-card">
+            <div class="dps-head">
+              <strong>Live Boss DPS Simulator</strong>
+              <select id="bossSelect" class="osrs-select" style="padding:5px 10px;font-size:0.82rem;"></select>
+            </div>
+            <div id="dpsNumbers" class="dps-grid"></div>
+            <div id="dpsDeltaRow" class="dps-delta"></div>
+          </div>
+
           <div id="heroUpgradeCard" class="hero-card"></div>
 
           <div class="progress-wrap">
             <div class="progress-head">
-              <span id="progressLabel">0 / 24 Milestones Unlocked</span>
+              <span id="progressLabel">0 / 24 Milestones</span>
               <span id="remainingGpLabel" style="color:var(--orange);">Remaining: -</span>
             </div>
             <div class="bar-track"><div id="progressFill" class="bar-fill"></div></div>
@@ -750,26 +482,24 @@
       </div>
     </section>
 
-    <!-- TAB 2: QUEST & FIRST-KILL ROADMAP -->
+    <!-- TAB 2: ROADMAP & ACHIEVEMENTS -->
     <section id="tab-roadmap" class="tab-panel">
-      <div class="stone-card" style="margin-bottom:16px;">
-        <h2 class="card-title">When to Try Your First Boss &amp; Raid (Live Hiscores + Boss KCs)</h2>
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head"><h2>When to Try Your First Boss &amp; Raid</h2></div>
         <div id="firstKillGrid" class="two-col"></div>
       </div>
-      <div class="stone-card">
-        <h2 class="card-title">Grandmaster Quest &amp; Account Unlock Readiness</h2>
+
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head"><h2>Grandmaster Quest Readiness (Live WikiSync Enabled)</h2></div>
         <div id="questGrid" class="two-col"></div>
       </div>
-    </section>
 
-    <!-- TAB 3: ACHIEVEMENTS -->
-    <section id="tab-achievements" class="tab-panel">
       <div class="stone-card">
-        <h2 class="card-title">Account Achievements &amp; Milestones</h2>
+        <div class="card-head"><h2>Account Achievements</h2></div>
         <div class="progress-wrap">
           <div class="progress-head">
-            <span id="achScoreText">0 / 18 Achievements Unlocked</span>
-            <span style="color:var(--muted);">Auto-detected from Live Hiscores &amp; Boss KCs</span>
+            <span id="achScoreText">0 / 18 Unlocked</span>
+            <span style="color:var(--muted);">Auto-detected from Hiscores &amp; Boss KCs</span>
           </div>
           <div class="bar-track"><div id="achProgressFill" class="bar-fill"></div></div>
         </div>
@@ -780,61 +510,103 @@
           <button class="filter-pill ach-pill" data-ach="PvM">PvM</button>
           <button class="filter-pill ach-pill" data-ach="Raids">Raids</button>
           <button class="filter-pill ach-pill" data-ach="Endgame">Endgame</button>
-          <button class="filter-pill ach-pill" data-ach="Gear">Gear</button>
         </div>
         <div id="achGrid" class="ach-grid"></div>
       </div>
     </section>
 
-    <!-- TAB 4: LIVE GE PULSE & 2%-TAX FLIPS -->
+    <!-- TAB 3: GE PULSE & FLIPS -->
     <section id="tab-ge" class="tab-panel">
       <div class="stone-card">
-        <div class="card-title">
-          <span>Live GE Pulse &amp; 2%-Tax Flip Finder</span>
-          <span class="pill pill-gold">Old School Bond: <strong id="bondPriceEl">Loading...</strong></span>
+        <div class="card-head">
+          <h2>Live GE Pulse &amp; 2%-Tax Flips</h2>
+          <span class="pill pill-gold">Bond: <strong id="bondPriceEl">Loading...</strong></span>
         </div>
-
         <div id="gePulseCards" class="pulse-row"></div>
-
-        <div class="player-row" style="margin-bottom:12px;">
-          <input id="flipSearch" class="osrs-input" type="text" placeholder="Search item name..." style="flex:1;min-width:200px;" />
+        <div class="sync-row" style="margin-bottom:12px;">
+          <input id="flipSearch" class="osrs-input" type="text" placeholder="Search item..." style="flex:1;min-width:180px;" />
           <select id="flipBudget" class="osrs-select">
-            <option value="0">Any Item Price</option>
+            <option value="0">Any Price</option>
             <option value="5000000">Under 5M GP</option>
             <option value="25000000">Under 25M GP</option>
             <option value="100000000">Under 100M GP</option>
           </select>
           <select id="flipSort" class="osrs-select">
-            <option value="score">Sort: Best Overall</option>
-            <option value="margin">Sort: Highest Net Margin</option>
-            <option value="roi">Sort: Highest ROI %</option>
-            <option value="vol">Sort: Highest 1h Volume</option>
+            <option value="score">Best Overall</option>
+            <option value="margin">Highest Net Margin</option>
+            <option value="roi">Highest ROI %</option>
+            <option value="vol">Highest 1h Volume</option>
           </select>
         </div>
-
         <div class="table-wrap">
           <table>
             <thead>
               <tr>
                 <th>Item</th>
-                <th>Insta-Sell (Buy)</th>
-                <th>Insta-Buy (Sell)</th>
-                <th>Net Profit (After 2% Tax)</th>
+                <th>Buy</th>
+                <th>Sell</th>
+                <th>Net Profit (2% Tax)</th>
                 <th>ROI %</th>
                 <th>1h Vol</th>
                 <th>Est. Limit Profit</th>
               </tr>
             </thead>
             <tbody id="flipTableBody">
-              <tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading live OSRS Wiki Grand Exchange prices...</td></tr>
+              <tr><td colspan="7" style="text-align:center;color:var(--muted);">Loading live OSRS Wiki prices...</td></tr>
             </tbody>
           </table>
         </div>
       </div>
     </section>
 
+    <!-- TAB 4: RUNELITE PLUGIN & PRO SETUP GUIDE -->
+    <section id="tab-plugin" class="tab-panel">
+      <div class="plugin-hero">
+        <h2>Next OSRS Upgrade RuneLite Plugin</h2>
+        <p>
+          Get your live Next Best Upgrade panel directly inside the RuneLite sidebar while you play.
+          Tracks your bank value, worn gear and combat stats in real time so you never waste GP on low-ROI upgrades again.
+        </p>
+        <div class="hero-actions">
+          <a class="btn-osrs" style="text-decoration:none;" href="https://github.com/MagnumOpusSaga/osrs-next-upgrade/tree/main/runelite-plugin" target="_blank" rel="noopener">View Plugin Source on GitHub</a>
+          <a class="pill-link pill-discord" href="https://discord.gg/yk6vk6Aadp" target="_blank" rel="noopener">Join Discord for Beta &amp; Updates</a>
+        </div>
+      </div>
+
+      <div class="stone-card">
+        <div class="card-head"><h2>Pro Setup: Unlock 100% Automatic Sync on This Site</h2></div>
+        <div class="guide-grid">
+          <div class="guide-step">
+            <span class="step-num">STEP 1 &bull; QUESTS &amp; DIARIES</span>
+            <h3>Install RuneLite WikiSync</h3>
+            <p>
+              Open RuneLite Plugin Hub, search <strong>WikiSync</strong> and enable it.
+              Log into OSRS once and this website will automatically pull your real completed Quests, Achievement Diaries, Combat Achievements and Collection Log count with zero login required.
+            </p>
+          </div>
+
+          <div class="guide-step">
+            <span class="step-num">STEP 2 &bull; REAL 3D CHARACTER</span>
+            <h3>Export Your Exact Character (.OBJ)</h3>
+            <p>
+              Install <strong>Model Dumper</strong> from the RuneLite Plugin Hub.
+              Shift-Right-Click your character in-game, export as <code>.obj</code> (saved in <code>.runelite/models/</code>), then open our <strong>3D Viewer</strong> tab and click <em>Load RuneLite .OBJ / .GLTF</em> to spin your exact OSRS character and armor in 3D!
+            </p>
+          </div>
+
+          <div class="guide-step">
+            <span class="step-num">STEP 3 &bull; LIVE GE ALERTS</span>
+            <h3>Connect to OSRS Live Pulse</h3>
+            <p>
+              Join our free Discord for automated 2%-tax GE flip pings, high-margin whale alerts and instant RuneLite Plugin Hub release notifications as soon as new builds drop.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <footer>
-      nextosrsupgrade.com &bull; Live GE prices via OSRS Wiki API &bull; Live Hiscores via Wise Old Man API &bull;
+      nextosrsupgrade.com &bull; Live GE via OSRS Wiki API &bull; Live Hiscores via Wise Old Man &amp; WikiSync &bull;
       <a href="https://discord.gg/yk6vk6Aadp" target="_blank" rel="noopener">Discord</a> &bull;
       <a href="https://x.com/OSRSLivePulse" target="_blank" rel="noopener">@OSRSLivePulse</a>
     </footer>
