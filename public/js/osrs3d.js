@@ -358,9 +358,29 @@ export class OSRSCharacterViewer {
     this._renderLegs(this.loadout.legs || this.loadout.body);
     this._renderBoots(this.loadout.boots);
     this._renderHead(this.loadout.head);
+    this._renderNeck(this.loadout.neck);
     this._renderCape(this.loadout.cape);
     this._renderWeapon(this.loadout.weapon);
     this._renderOffhand(this.loadout.offhand, this.loadout.weapon);
+  }
+
+  _renderNeck(type) {
+    if (!type || type === "none") return;
+    const g = new THREE.Group();
+    const chain = new THREE.Mesh(
+      new THREE.TorusGeometry(0.18, 0.02, 5, 10),
+      this._mat(type === "occult" ? 0x3b353c : 0xd8a832, { metalness: 0.7, roughness: 0.3 })
+    );
+    chain.position.set(0, 1.66, 0.12);
+    chain.rotation.x = Math.PI / 2.2;
+    const gemColor = type === "occult" ? 0xb41e2e : type === "anguish" ? 0xff7b1a : 0xd82828;
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.085, 0),
+      this._mat(gemColor, { emissive: gemColor, emissiveIntensity: 0.65, roughness: 0.2 })
+    );
+    gem.position.set(0, 1.56, 0.24);
+    g.add(chain, gem);
+    this.equipGroup.add(g);
   }
 
   _renderBody(type) {
