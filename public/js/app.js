@@ -1,6 +1,5 @@
 import { SKILL_LIST, UPGRADES, QUESTS, FIRST_KILLS, ACHIEVEMENTS } from "./data.js";
 import { BOSSES, GEAR_STATS, sumEquipmentBonuses, calculateBossDps } from "./dps.js";
-import { OSRSCharacterViewer } from "./osrs3d.js";
 
 const WIKI_BASE = "https://oldschool.runescape.wiki/images/";
 const STORAGE_KEY = "osrs_next_upgrade_state_v4";
@@ -31,6 +30,13 @@ const state = {
 };
 
 let viewer = null;
+
+async function ensure3DViewer() {
+  if (viewer) return viewer;
+  const mod = await import("./osrs3d.js");
+  viewer = new mod.OSRSCharacterViewer(document.getElementById("osrs3dCanvas"));
+  return viewer;
+}
 
 function fmtGp(n) {
   if (n === 0) return "Free (Untradeable)";
@@ -643,18 +649,20 @@ function initUI() {
 
   // Character view toggle: Authentic 11-Slot Paperdoll vs 3D Model Viewer
   document.querySelectorAll(".view-toggle-btn").forEach((btn) => {
-    btn.onclick = () => {
+    btn.onclick = async () => {
       document.querySelectorAll(".view-toggle-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.charView = btn.dataset.view;
       document.getElementById("paperdollBox").style.display = state.charView === "paperdoll" ? "block" : "none";
       document.getElementById("viewer3dBox").style.display = state.charView === "3d" ? "block" : "none";
       if (state.charView === "3d") {
-        if (!viewer) {
-          viewer = new OSRSCharacterViewer(document.getElementById("osrs3dCanvas"));
+        try {
+          const v = await ensure3DViewer();
+          v._resize();
+          renderPaperdollAnd3D();
+        } catch (err) {
+          document.getElementById("modelStatusText").textContent = "3D loader error: " + err.message;
         }
-        viewer._resize();
-        renderPaperdollAnd3D();
       }
     };
   });
@@ -665,9 +673,9 @@ function initUI() {
   fileInp.addEventListener("change", async (e) => {
     const f = e.target.files?.[0];
     if (!f) return;
-    if (!viewer) viewer = new OSRSCharacterViewer(document.getElementById("osrs3dCanvas"));
     try {
-      const name = await viewer.loadCustomModelFile(f);
+      const v = await ensure3DViewer();
+      const name = await v.loadCustomModelFile(f);
       document.getElementById("modelStatusText").textContent = "Loaded real RuneLite 3D model: " + name;
       document.getElementById("resetModelBtn").style.display = "inline-block";
     } catch (err) {
