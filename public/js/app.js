@@ -765,6 +765,16 @@ function initUI() {
   });
 
   const params = new URLSearchParams(window.location.search);
+  const urlOwned = params.get("owned");
+  if (urlOwned) {
+    urlOwned.split(",").map((x) => x.trim()).filter(Boolean).forEach((id) => state.owned.add(id));
+    saveLocal();
+  }
+  const urlCash = params.get("cash");
+  if (urlCash && !isNaN(Number(urlCash))) {
+    state.cashM = Math.max(0, Number(urlCash));
+    saveLocal();
+  }
   const urlRsn = params.get("rsn");
   if (urlRsn) {
     document.getElementById("rsnInput").value = urlRsn;
