@@ -150,17 +150,14 @@ export class OSRSCharacterViewer {
         }
       });
     } else if (ext === "ply") {
-      const loader = new PLYLoader();
-      const geom = loader.parse(data);
-      // RuneLite Model Exporter PLY uses Z-up (+Z = height); rotate to Three.js Y-up BEFORE bounding box!
-      geom.rotateX(-Math.PI / 2);
+      const geom = this._parseRuneLitePly(data);
       geom.computeVertexNormals();
       const hasColors = Boolean(geom.attributes.color);
       const mat = new THREE.MeshStandardMaterial({
         color: hasColors ? 0xffffff : 0xc9bca4,
         vertexColors: hasColors,
         flatShading: true,
-        roughness: 0.62,
+        roughness: 0.65,
         metalness: 0.08,
         side: THREE.DoubleSide
       });
@@ -170,6 +167,59 @@ export class OSRSCharacterViewer {
     }
     this._mountCustomObject(obj);
     return fileName;
+  }
+
+  _parseRuneLitePly(buffer) {
+    // Fast native parser for RuneLite Model Exporter binary_little_endian int16+uint8 RGB PLY
+    const bytes = new Uint8Array(buffer);
+    const headerMax = Math.min(bytes.length, 2048);
+    const headerStr = new TextDecoder("ascii").decode(bytes.subarray(0, headerMax));
+    const endPos = headerStr.indexOf("end_header");
+    if (
+      endPos !== -1 &&
+      headerStr.includes("format binary_little_endian") &&
+      headerStr.includes("property int16 x") &&
+      headerStr.includes("property uint8 red")
+    ) {
+      let dataStart = endPos + "end_header".length;
+      while (dataStart < bytes.length && (bytes[dataStart] === 13 || bytes[dataStart] === 10)) {
+        dataStart++;
+      }
+      const mVert = headerStr.match(/element vertex (\d+)/);
+      const nVerts = mVert ? parseInt(mVert[1], 10) : 0;
+      if (nVerts > 0 && dataStart + nVerts * 9 <= bytes.length) {
+        const dv = new DataView(buffer, dataStart);
+        const positions = new Float32Array(nVerts * 3);
+        const colors = new Float32Array(nVerts * 3);
+        const tmpCol = new THREE.Color();
+        for (let i = 0; i < nVerts; i++) {
+          const off = i * 9;
+          const x = dv.getInt16(off, true);
+          const y = dv.getInt16(off + 2, true);
+          const z = dv.getInt16(off + 4, true);
+          const r = dv.getUint8(off + 6);
+          const g = dv.getUint8(off + 7);
+          const b = dv.getUint8(off + 8);
+          // Convert RuneLite Z-up (x, y, z) -> Three.js Y-up upright facing forward (x, z, -y)
+          positions[i * 3] = x;
+          positions[i * 3 + 1] = z;
+          positions[i * 3 + 2] = -y;
+          tmpCol.setRGB(r / 255, g / 255, b / 255, THREE.SRGBColorSpace);
+          colors[i * 3] = tmpCol.r;
+          colors[i * 3 + 1] = tmpCol.g;
+          colors[i * 3 + 2] = tmpCol.b;
+        }
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+        geom.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+        return geom;
+      }
+    }
+    // Fallback to Three.js PLYLoader for ASCII/float PLYs
+    const loader = new PLYLoader();
+    const geom = loader.parse(buffer);
+    geom.rotateX(-Math.PI / 2);
+    return geom;
   }
 
   _mountCustomObject(obj) {
