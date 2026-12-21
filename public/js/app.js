@@ -267,6 +267,42 @@ function renderBossDps() {
     <div class="dps-stat"><small>Avg Kill</small><strong>${curDps.ttkSec}s</strong></div>
   `;
   document.getElementById("dpsDeltaRow").innerHTML = deltaHtml;
+  state.lastBossDps = { boss, curDps, nextUpg };
+}
+
+function simulateHitSplats() {
+  const info = state.lastBossDps;
+  if (!info) return;
+  const { boss, curDps, nextUpg } = info;
+  const row = document.getElementById("splatRow");
+  row.style.display = "flex";
+  row.innerHTML = "";
+
+  const acc = (curDps.accPct || 60) / 100;
+  const maxH = Math.max(1, curDps.maxHit || 25);
+  for (let i = 0; i < 6; i++) {
+    const hit = Math.random() > acc ? 0 : Math.floor(1 + Math.random() * maxH);
+    const sp = document.createElement("span");
+    sp.className = "hitsplat " + (hit === 0 ? "splat-blue" : "splat-red");
+    sp.textContent = hit;
+    row.appendChild(sp);
+  }
+  const gphMap = { vorkath: 3.8, bandos: 3.2, toa: 5.5, zulrah: 3.1, olm: 6.2 };
+  const gph = gphMap[boss.id] || 3.0;
+  let grindNote = `Est. ${gph.toFixed(1)}M GP/h at ${boss.name}`;
+  if (nextUpg && !state.owned.has(nextUpg.id)) {
+    const rem = Math.max(0, getUpgradeCost(nextUpg) - (Number(state.cashM) || 0) * 1e6);
+    if (rem > 0) {
+      const hrs = rem / (gph * 1e6);
+      grindNote = `~${hrs.toFixed(1)}h at ${boss.name} (${gph}M/h) to afford ${nextUpg.name.split(" (")[0]}!`;
+    } else {
+      grindNote = `You can afford ${nextUpg.name.split(" (")[0]} right now!`;
+    }
+  }
+  const note = document.createElement("span");
+  note.style.cssText = "font-size:0.78rem;color:var(--yellow);font-weight:700;margin-left:6px;";
+  note.textContent = grindNote;
+  row.appendChild(note);
 }
 
 function renderTopBadges() {
@@ -708,6 +744,7 @@ function initUI() {
     state.selectedBoss = e.target.value;
     renderBossDps();
   });
+  document.getElementById("simKillBtn").onclick = simulateHitSplats;
 
   // Stats drawer toggle (keeps UI super clean!)
   document.getElementById("toggleStatsBtn").onclick = (e) => {
