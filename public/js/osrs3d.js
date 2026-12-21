@@ -1,5 +1,7 @@
-// Interactive 3D Old School RuneScape Character Viewer (Three.js, low-poly flat-shaded OSRS style)
+// Interactive 3D Old School RuneScape Character Viewer (Three.js + RuneLite .OBJ / .GLTF Loader)
 import * as THREE from "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js";
+import { OBJLoader } from "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/OBJLoader.js";
+import { GLTFLoader } from "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/loaders/GLTFLoader.js";
 
 function makeLavaTexture(infernal = false) {
   const c = document.createElement("canvas");
@@ -104,7 +106,66 @@ export class OSRSCharacterViewer {
     this.equipGroup = new THREE.Group();
     this.charGroup.add(this.equipGroup);
 
+    this.customModelGroup = new THREE.Group();
+    this.root.add(this.customModelGroup);
+    this.hasCustomModel = false;
+
     window.addEventListener("resize", () => this._resize());
+  }
+
+  async loadCustomModelFile(file) {
+    const ext = file.name.split(".").pop().toLowerCase();
+    const url = URL.createObjectURL(file);
+    try {
+      let obj = null;
+      if (ext === "obj") {
+        const loader = new OBJLoader();
+        obj = await loader.loadAsync(url);
+        obj.traverse((child) => {
+          if (child.isMesh && !child.material) {
+            child.material = this._mat(0xb8aa92, { roughness: 0.65 });
+          } else if (child.isMesh && child.material) {
+            child.material.flatShading = true;
+          }
+        });
+      } else if (ext === "gltf" || ext === "glb") {
+        const loader = new GLTFLoader();
+        const gltf = await loader.loadAsync(url);
+        obj = gltf.scene;
+      } else {
+        throw new Error("Unsupported format. Use .obj, .gltf or .glb from RuneLite Model Dumper.");
+      }
+
+      // Normalize scale & center cleanly on the OSRS stone pedestal
+      const box = new THREE.Box3().setFromObject(obj);
+      const size = new THREE.Vector3();
+      const center = new THREE.Vector3();
+      box.getSize(size);
+      box.getCenter(center);
+      const maxDim = Math.max(size.x, size.y, size.z) || 1;
+      const scale = 2.25 / maxDim;
+      obj.scale.setScalar(scale);
+      obj.position.set(-center.x * scale, -box.min.y * scale + 0.08, -center.z * scale);
+
+      while (this.customModelGroup.children.length > 0) {
+        this.customModelGroup.remove(this.customModelGroup.children[0]);
+      }
+      this.customModelGroup.add(obj);
+      this.charGroup.visible = false;
+      this.hasCustomModel = true;
+      this.autoRotate = true;
+      return file.name;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  clearCustomModel() {
+    while (this.customModelGroup.children.length > 0) {
+      this.customModelGroup.remove(this.customModelGroup.children[0]);
+    }
+    this.hasCustomModel = false;
+    this.charGroup.visible = true;
   }
 
   _resize() {
