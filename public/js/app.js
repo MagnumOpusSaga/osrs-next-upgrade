@@ -41,6 +41,10 @@ const state = {
   cashM: 18,
   styleFilter: "all",
   achFilter: "all",
+  geChip: "all",
+  geSortCol: "score",
+  geSortDir: "desc",
+  selectedFlip: null,
   selectedBoss: "vorkath",
   charView: "paperdoll", // "paperdoll" | "3d"
   previewNext: false,
@@ -583,13 +587,42 @@ function renderRoadmapAndAchievements() {
   `).join("");
 }
 
+function renderFlipCalcBar() {
+  const bar = document.getElementById("flipCalcBar");
+  const r = state.selectedFlip;
+  if (!bar || !r) return;
+  bar.style.display = "flex";
+  const defQty = r.limit > 0 ? Math.min(r.limit, 10) : 5;
+  bar.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;">
+      <div class="item-slot-sm"><img src="${WIKI_BASE}${r.icon}" alt="${r.name}" onerror="this.style.opacity=0.2" /></div>
+      <div>
+        <strong style="color:var(--yellow);">${r.name}</strong>
+        <div style="font-size:0.76rem;color:var(--muted);">Buy ${fmtGp(r.low)} &rarr; Sell ${fmtGp(r.high)} (2% Tax: ${fmtGp(r.tax)})</div>
+      </div>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+      <label style="font-size:0.78rem;color:var(--muted);">Qty:</label>
+      <input id="calcQtyInput" class="osrs-input" type="number" min="1" max="${r.limit || 10000}" value="${defQty}" style="width:76px;padding:5px 8px;" />
+      <span id="calcOutText" style="color:var(--green);font-weight:800;"></span>
+      <button id="closeCalcBtn" class="btn-secondary" style="padding:4px 8px;font-size:0.75rem;">Close</button>
+    </div>
+  `;
+  const updateCalc = () => {
+    const q = Math.max(1, Number(document.getElementById("calcQtyInput").value) || 1);
+    document.getElementById("calcOutText").textContent = `Cost: ${fmtGp(r.low * q)} | Net Profit: +${fmtGp(r.margin * q)}`;
+  };
+  document.getElementById("calcQtyInput").oninput = updateCalc;
+  document.getElementById("closeCalcBtn").onclick = () => { state.selectedFlip = null; bar.style.display = "none"; };
+  updateCalc();
+}
+
 function renderGePulseAndFlips() {
   const bond = state.gePrices[13190];
   if (bond) document.getElementById("bondPriceEl").textContent = fmtGp(bond.high || bond.low);
 
   const search = (document.getElementById("flipSearch")?.value || "").trim().toLowerCase();
   const maxBudget = Number(document.getElementById("flipBudget")?.value || 0);
-  const sortBy = document.getElementById("flipSort")?.value || "score";
 
   const rows = [];
   for (const item of state.geMapping) {
@@ -605,42 +638,94 @@ function renderGePulseAndFlips() {
     if (margin <= 0) continue;
 
     const roi = (margin / p.low) * 100;
+    if (roi > 25) continue;
     const limit = item.limit || 0;
     const maxProfit = limit > 0 ? margin * Math.min(limit, vol) : 0;
 
     if (search && !item.name.toLowerCase().includes(search)) continue;
     if (maxBudget > 0 && p.low > maxBudget) continue;
+    if (state.geChip === "highvol" && vol < 100) continue;
+    if (state.geChip === "budget" && p.low > 5000000) continue;
+    if (state.geChip === "highmargin" && margin < 100000) continue;
+    if (state.geChip === "whale" && margin < 500000) continue;
 
     rows.push({
-      id: item.id, name: item.name, low: p.low, high: p.high, margin, roi, vol, maxProfit,
+      id: item.id, name: item.name, icon: item.icon ? item.icon.replace(/ /g, "_") : "",
+      low: p.low, high: p.high, tax, margin, roi, vol, limit, maxProfit,
       score: Math.log10(vol + 1) * Math.sqrt(margin) * Math.min(roi, 15)
     });
   }
 
-  rows.sort((a, b) => sortBy === "margin" ? b.margin - a.margin : sortBy === "roi" ? b.roi - a.roi : sortBy === "vol" ? b.vol - a.vol : b.score - a.score);
+  const col = state.geSortCol;
+  const dir = state.geSortDir === "asc" ? 1 : -1;
+  rows.sort((a, b) => {
+    if (col === "name") return a.name.localeCompare(b.name) * dir;
+    return ((a[col] || 0) - (b[col] || 0)) * dir;
+  });
+
+  // Update clickable column header sort indicators
+  document.querySelectorAll("#flipTable th[data-sort]").forEach((th) => {
+    const k = th.dataset.sort;
+    const base = th.dataset.label || th.textContent.replace(/ [▲▼]$/, "");
+    th.dataset.label = base;
+    if (k === col) {
+      th.classList.add("sort-active");
+      th.textContent = base + (dir === -1 ? " ▼" : " ▲");
+    } else {
+      th.classList.remove("sort-active");
+      th.textContent = base;
+    }
+  });
 
   const pulseEl = document.getElementById("gePulseCards");
   if (pulseEl) {
-    pulseEl.innerHTML = rows.slice(0, 4).map((r) => `
-      <div class="pulse-mini-card">
-        <div class="pulse-mini-name">${r.name}</div>
-        <div class="pulse-mini-profit">+${fmtGp(r.margin)} (${r.roi.toFixed(1)}% ROI)</div>
-        <div class="pulse-mini-sub">Buy ${fmtGp(r.low)} &rarr; Sell ${fmtGp(r.high)} &bull; ${r.vol}/h</div>
+    const top4 = rows.slice(0, 4);
+    pulseEl.innerHTML = top4.map((r, idx) => `
+      <div class="pulse-mini-card" data-idx="${idx}">
+        <div class="pulse-top">
+          <div class="item-slot-sm"><img src="${WIKI_BASE}${r.icon}" alt="${r.name}" onerror="this.style.opacity=0.2" /></div>
+          <div style="min-width:0;flex:1;">
+            <div class="pulse-mini-name">${r.name}</div>
+            <div class="pulse-mini-profit">+${fmtGp(r.margin)} <span style="color:var(--yellow);font-size:0.78rem;">(${r.roi.toFixed(1)}%)</span></div>
+          </div>
+        </div>
+        <div class="pulse-mini-sub">Buy ${fmtGp(r.low)} &rarr; Sell ${fmtGp(r.high)}</div>
+        <div class="pulse-mini-sub">1h Vol: <strong style="color:var(--blue);">${r.vol.toLocaleString()}</strong> &bull; Limit: ${r.limit || "-"}</div>
       </div>
     `).join("");
+    pulseEl.querySelectorAll(".pulse-mini-card").forEach((card) => {
+      card.onclick = () => {
+        state.selectedFlip = top4[Number(card.dataset.idx)];
+        renderFlipCalcBar();
+      };
+    });
   }
 
-  document.getElementById("flipTableBody").innerHTML = rows.slice(0, 40).map((r) => `
-    <tr>
-      <td><strong>${r.name}</strong></td>
+  const shown = rows.slice(0, 50);
+  const tbody = document.getElementById("flipTableBody");
+  tbody.innerHTML = shown.map((r, idx) => `
+    <tr data-row="${idx}" style="cursor:pointer;">
+      <td>
+        <div class="tbl-item-cell">
+          <div class="tbl-item-icon"><img src="${WIKI_BASE}${r.icon}" alt="${r.name}" onerror="this.style.opacity=0.2" /></div>
+          <strong>${r.name}</strong>
+        </div>
+      </td>
       <td>${fmtGp(r.low)}</td>
       <td>${fmtGp(r.high)}</td>
       <td style="color:var(--green);font-weight:bold;">+${fmtGp(r.margin)}</td>
-      <td>${r.roi.toFixed(1)}%</td>
-      <td>${r.vol.toLocaleString()}</td>
-      <td style="color:var(--yellow);">${r.maxProfit > 0 ? fmtGp(r.maxProfit) : "-"}</td>
+      <td style="color:var(--yellow);">${r.roi.toFixed(1)}%</td>
+      <td style="color:var(--blue);">${r.vol.toLocaleString()}</td>
+      <td style="color:var(--orange);">${r.maxProfit > 0 ? fmtGp(r.maxProfit) : "-"}</td>
     </tr>
   `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No flips match your filters.</td></tr>`;
+
+  tbody.querySelectorAll("tr[data-row]").forEach((tr) => {
+    tr.onclick = () => {
+      state.selectedFlip = shown[Number(tr.dataset.row)];
+      renderFlipCalcBar();
+    };
+  });
 }
 
 async function fetchGeData() {
@@ -1097,9 +1182,40 @@ function initUI() {
       renderRoadmapAndAchievements();
     };
   });
-  ["flipSearch", "flipBudget", "flipSort"].forEach((id) => {
+  ["flipSearch", "flipBudget"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener("input", renderGePulseAndFlips);
+  });
+  document.getElementById("flipSort")?.addEventListener("change", (e) => {
+    state.geSortCol = e.target.value;
+    state.geSortDir = "desc";
+    renderGePulseAndFlips();
+  });
+  document.querySelectorAll(".ge-chip").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".ge-chip").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.geChip = btn.dataset.chip;
+      renderGePulseAndFlips();
+    };
+  });
+  document.querySelectorAll("#flipTable th[data-sort]").forEach((th) => {
+    th.onclick = () => {
+      const k = th.dataset.sort;
+      if (state.geSortCol === k) {
+        state.geSortDir = state.geSortDir === "desc" ? "asc" : "desc";
+      } else {
+        state.geSortCol = k;
+        state.geSortDir = k === "name" ? "asc" : "desc";
+      }
+      renderGePulseAndFlips();
+    };
+  });
+  document.getElementById("refreshGeBtn")?.addEventListener("click", () => {
+    document.getElementById("refreshGeBtn").textContent = "Refreshing...";
+    fetchGeData().finally(() => {
+      document.getElementById("refreshGeBtn").textContent = "Refresh Live";
+    });
   });
 
   const params = new URLSearchParams(window.location.search);
