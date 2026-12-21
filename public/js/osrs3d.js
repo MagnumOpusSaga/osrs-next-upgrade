@@ -116,9 +116,13 @@ export class OSRSCharacterViewer {
 
   async loadCustomModelFile(file) {
     const ext = file.name.split(".").pop().toLowerCase();
-    if (ext === "obj" || ext === "ply") {
+    if (ext === "obj") {
       const text = await file.text();
-      return this.loadCustomModelText(text, file.name);
+      return this.loadCustomModelData(text, file.name, false);
+    }
+    if (ext === "ply") {
+      const buf = await file.arrayBuffer();
+      return this.loadCustomModelData(buf, file.name, true);
     }
     const url = URL.createObjectURL(file);
     try {
@@ -134,12 +138,12 @@ export class OSRSCharacterViewer {
     }
   }
 
-  async loadCustomModelText(text, fileName) {
+  async loadCustomModelData(data, fileName, isBinary = false) {
     const ext = fileName.split(".").pop().toLowerCase();
     let obj = null;
     if (ext === "obj") {
       const loader = new OBJLoader();
-      obj = loader.parse(text);
+      obj = loader.parse(data);
       obj.traverse((child) => {
         if (child.isMesh) {
           child.material = this._mat(0xc9bca4, { roughness: 0.62, metalness: 0.15 });
@@ -147,15 +151,18 @@ export class OSRSCharacterViewer {
       });
     } else if (ext === "ply") {
       const loader = new PLYLoader();
-      const geom = loader.parse(text);
+      const geom = loader.parse(data);
+      // RuneLite Model Exporter PLY uses Z-up (+Z = height); rotate to Three.js Y-up BEFORE bounding box!
+      geom.rotateX(-Math.PI / 2);
       geom.computeVertexNormals();
       const hasColors = Boolean(geom.attributes.color);
       const mat = new THREE.MeshStandardMaterial({
         color: hasColors ? 0xffffff : 0xc9bca4,
         vertexColors: hasColors,
         flatShading: true,
-        roughness: 0.6,
-        metalness: 0.12
+        roughness: 0.62,
+        metalness: 0.08,
+        side: THREE.DoubleSide
       });
       obj = new THREE.Mesh(geom, mat);
     } else {
