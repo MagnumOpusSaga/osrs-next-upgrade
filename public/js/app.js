@@ -1,9 +1,25 @@
 import { SKILL_LIST, UPGRADES, QUESTS, FIRST_KILLS, ACHIEVEMENTS } from "./data.js";
 import { BOSSES, GEAR_STATS, sumEquipmentBonuses, calculateBossDps } from "./dps.js";
 
+function bufToBase64(buf) {
+  const bytes = new Uint8Array(buf);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) {
+    bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  }
+  return btoa(bin);
+}
+
+function base64ToBuf(b64) {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes.buffer;
+}
+
 const WIKI_BASE = "https://oldschool.runescape.wiki/images/";
 const STORAGE_KEY = "osrs_next_upgrade_state_v4";
-const MODEL_STORAGE_KEY = "osrs_custom_3d_model_v1";
+const MODEL_STORAGE_KEY = "osrs_custom_3d_model_v2";
 
 const SLOT_CYCLE = {
   head: ["neitiznot", "slayhelm", "crystal_h"],
@@ -744,11 +760,17 @@ function initUI() {
     try {
       const v = await ensure3DViewer();
       const ext = f.name.split(".").pop().toLowerCase();
-      if ((ext === "obj" || ext === "ply") && f.size < 1_500_000) {
-        const text = await f.text();
-        await v.loadCustomModelText(text, f.name);
+      if (ext === "ply" && f.size < 1_500_000) {
+        const buf = await f.arrayBuffer();
+        await v.loadCustomModelData(buf, f.name, true);
         try {
-          localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify({ name: f.name, text }));
+          localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify({ name: f.name, bin: true, b64: bufToBase64(buf) }));
+        } catch (_) {}
+      } else if (ext === "obj" && f.size < 1_500_000) {
+        const text = await f.text();
+        await v.loadCustomModelData(text, f.name, false);
+        try {
+          localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify({ name: f.name, bin: false, text }));
         } catch (_) {}
       } else {
         await v.loadCustomModelFile(f);
@@ -788,13 +810,14 @@ function initUI() {
     const savedModel = localStorage.getItem(MODEL_STORAGE_KEY);
     if (savedModel) {
       const parsed = JSON.parse(savedModel);
-      if (parsed?.name && parsed?.text) {
+      if (parsed?.name && (parsed.b64 || parsed.text)) {
         document.querySelectorAll(".view-toggle-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === "3d"));
         state.charView = "3d";
         document.getElementById("paperdollBox").style.display = "none";
         document.getElementById("viewer3dBox").style.display = "block";
         ensure3DViewer().then(async (v) => {
-          await v.loadCustomModelText(parsed.text, parsed.name);
+          const payload = parsed.bin ? base64ToBuf(parsed.b64) : parsed.text;
+          await v.loadCustomModelData(payload, parsed.name, Boolean(parsed.bin));
           v._resize();
           document.getElementById("modelStatusText").textContent = "Restored saved 3D model: " + parsed.name;
           document.getElementById("resetModelBtn").style.display = "inline-block";
