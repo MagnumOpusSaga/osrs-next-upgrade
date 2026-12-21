@@ -22,11 +22,11 @@ const STORAGE_KEY = "osrs_next_upgrade_state_v4";
 const MODEL_STORAGE_KEY = "osrs_custom_3d_model_v2";
 
 const SLOT_CYCLE = {
-  head: ["neitiznot", "slayhelm", "crystal_h"],
-  cape: ["default_c", "firecape", "assembler", "inferno"],
+  head: ["neitiznot", "obby_h", "slayhelm", "crystal_h"],
+  cape: ["default_c", "fm_cape", "firecape", "assembler", "inferno"],
   neck: ["fury", "occult", "anguish"],
   weapon: ["d_scim", "whip", "fang", "blowpipe", "bowfa", "tbow", "shadow"],
-  body: ["default_b", "torso", "bandos", "crystal_b", "ancestral_b"],
+  body: ["default_b", "obby_b", "torso", "bandos", "crystal_b", "ancestral_b"],
   offhand: ["ddef", "none"],
   legs: ["default_l", "tassets", "crystal_l", "ancestral_l"],
   hands: ["bgloves", "ferocious"],
@@ -177,9 +177,10 @@ function buildEquipment(includeUpgradeId = null) {
   const active = new Set(state.owned);
   if (includeUpgradeId) active.add(includeUpgradeId);
 
+  const has99Fm = (Number(state.skills.firemaking) || 1) >= 99;
   const eq = {
     head: active.has("slayhelm") ? GEAR_STATS.slayhelm : GEAR_STATS.neitiznot,
-    cape: active.has("inferno") ? GEAR_STATS.inferno : active.has("firecape") ? GEAR_STATS.firecape : active.has("assembler") ? GEAR_STATS.assembler : GEAR_STATS.default_c,
+    cape: active.has("inferno") ? GEAR_STATS.inferno : active.has("firecape") ? GEAR_STATS.firecape : active.has("assembler") ? GEAR_STATS.assembler : has99Fm ? GEAR_STATS.fm_cape : GEAR_STATS.default_c,
     neck: active.has("anguish") ? GEAR_STATS.anguish : active.has("occult") ? GEAR_STATS.occult : GEAR_STATS.fury,
     ammo: GEAR_STATS.blessing,
     weapon: GEAR_STATS.d_scim,
