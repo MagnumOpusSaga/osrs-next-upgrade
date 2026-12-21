@@ -41,6 +41,7 @@ const state = {
   cashM: 18,
   styleFilter: "all",
   achFilter: "all",
+  roadFilter: "all",
   geChip: "all",
   geSortCol: "score",
   geSortDir: "desc",
@@ -486,81 +487,118 @@ function renderUpgrades() {
 }
 
 function renderRoadmapAndAchievements() {
-  // 1. First-Kill Timeline
-  document.getElementById("firstKillGrid").innerHTML = FIRST_KILLS.map((fk) => {
+  const rf = state.roadFilter || "all";
+
+  // Evaluate First-Kills cleanly (short badge + neat skill pills underneath so text NEVER overflows!)
+  const fkEval = FIRST_KILLS.map((fk) => {
     const kc = state.bossKcs[fk.kcKey] || 0;
     const missing = meetsReqs(fk.reqs);
-    let cls = "status-locked";
-    let txt = `Train: ${missing.slice(0, 3).map((m) => `${m.cur}/${m.req} ${m.skill}`).join(", ")}`;
-    if (kc > 0) { cls = "status-done"; txt = `DONE: ${kc.toLocaleString()} KC`; }
-    else if (missing.length === 0) { cls = "status-ready"; txt = "READY NOW!"; }
-    return `
-      <div class="road-card ${cls}">
-        <div class="road-head">
-          <div class="item-slot-sm"><img src="${WIKI_BASE}${fk.icon}" alt="${fk.boss}" onerror="this.style.opacity=0.25" /></div>
-          <div style="flex:1;">
-            <div class="road-stage">${fk.stage} &bull; ${fk.gph}</div>
-            <div class="road-title">${fk.boss}</div>
-          </div>
-          <span class="road-badge ${cls}">${txt}</span>
-        </div>
-        <p class="road-tip">${fk.gearTip}</p>
-      </div>
-    `;
-  }).join("");
+    const status = kc > 0 ? "done" : missing.length === 0 ? "ready" : "locked";
+    const badgeTxt = kc > 0 ? `DONE: ${kc.toLocaleString()} KC` : missing.length === 0 ? "READY NOW!" : `${missing.length} STATS NEEDED`;
+    return { ...fk, kc, missing, status, badgeTxt };
+  });
 
-  // 2. Quest Readiness (enhanced with live RuneLite WikiSync!)
+  // Evaluate Quests cleanly
   const qMap = state.wikiSync?.questsMap || {};
-  document.getElementById("questGrid").innerHTML = QUESTS.map((q) => {
+  const qEval = QUESTS.map((q) => {
     const completedViaWikiSync = qMap[q.name] === 2;
     const entries = Object.entries(q.reqs);
     const met = entries.filter(([k, v]) => (Number(state.skills[k]) || 1) >= v).length;
     const pct = Math.round((met / entries.length) * 100);
-    const ready = met === entries.length;
+    const status = completedViaWikiSync ? "done" : met === entries.length ? "ready" : "locked";
+    const badgeTxt = completedViaWikiSync ? "COMPLETED" : met === entries.length ? "STATS READY" : `${pct}% Ready`;
+    return { ...q, entries, pct, status, badgeTxt, completedViaWikiSync };
+  });
 
-    let badgeCls = ready ? "status-ready" : "status-locked";
-    let badgeTxt = ready ? "STATS READY" : pct + "% Ready";
-    if (completedViaWikiSync) {
-      badgeCls = "status-done";
-      badgeTxt = "COMPLETED (WikiSync)";
-    }
+  // Evaluate Achievements
+  const sum = getAccountSummary();
+  const aEval = ACHIEVEMENTS.map((a) => ({ ...a, unlocked: a.check(sum), pct: a.prog(sum) }));
 
-    const pills = entries.map(([k, v]) => {
+  // Smart "Your Next 3 Immediate Account Goals" summary row
+  const nextBoss = fkEval.find((x) => x.status === "ready") || fkEval.find((x) => x.status === "locked") || fkEval[fkEval.length - 1];
+  const nextQuest = qEval.filter((x) => x.status !== "done").sort((a, b) => b.pct - a.pct)[0];
+  const nextAch = aEval.filter((x) => !x.unlocked).sort((a, b) => b.pct - a.pct)[0];
+
+  document.getElementById("nextGoalsRow").innerHTML = `
+    <div class="goal-box">
+      <small>Next Boss Milestone</small>
+      <strong>${nextBoss ? nextBoss.boss : "All Bosses Cleared"}</strong>
+      <span>${nextBoss ? (nextBoss.status === "ready" ? "Your stats are ready right now (" + nextBoss.gph + ")" : nextBoss.missing.length + " skills away from " + nextBoss.gph) : "Endgame PvM complete"}</span>
+    </div>
+    <div class="goal-box">
+      <small>Closest Grandmaster Quest</small>
+      <strong>${nextQuest ? nextQuest.name : "All Major Quests Done"}</strong>
+      <span>${nextQuest ? nextQuest.pct + "% skill requirements met (" + nextQuest.unlock + ")" : "Quest Cape tier"}</span>
+    </div>
+    <div class="goal-box">
+      <small>Closest Achievement</small>
+      <strong>${nextAch ? nextAch.title : "All 18 Unlocked"}</strong>
+      <span>${nextAch ? nextAch.pct + "% progress: " + nextAch.desc : "100% Trophy Wall"}</span>
+    </div>
+  `;
+
+  // 1. First-Kill Timeline
+  const fkFiltered = fkEval.filter((x) => rf === "all" || x.status === rf);
+  document.getElementById("firstKillGrid").innerHTML = fkFiltered.map((fk) => {
+    const cls = fk.status === "done" ? "status-done" : fk.status === "ready" ? "status-ready" : "status-locked";
+    const reqPills = Object.entries(fk.reqs).map(([k, v]) => {
       const cur = Number(state.skills[k]) || 1;
-      const ok = completedViaWikiSync || cur >= v;
+      const ok = fk.kc > 0 || cur >= v;
       return `<span class="skill-pill ${ok ? "sp-ok" : "sp-miss"}">${k.slice(0, 4).toUpperCase()} ${cur}/${v}</span>`;
     }).join("");
-
     return `
-      <div class="road-card ${completedViaWikiSync ? "status-done" : ready ? "status-ready" : ""}">
+      <div class="road-card ${cls}">
+        <div class="road-head">
+          <div class="item-slot-sm"><img src="${WIKI_BASE}${fk.icon}" alt="${fk.boss}" onerror="this.style.opacity=0.25" /></div>
+          <div class="road-head-body">
+            <div class="road-stage">${fk.stage} &bull; ${fk.gph}</div>
+            <div class="road-title">${fk.boss}</div>
+          </div>
+          <span class="road-badge ${cls}">${fk.badgeTxt}</span>
+        </div>
+        <div class="skill-pill-row">${reqPills}</div>
+        <p class="road-tip">${fk.gearTip}</p>
+      </div>
+    `;
+  }).join("") || `<div style="color:var(--muted);font-size:0.84rem;">No bosses match this filter.</div>`;
+
+  // 2. Quest Readiness
+  const qFiltered = qEval.filter((x) => rf === "all" || x.status === rf);
+  document.getElementById("questGrid").innerHTML = qFiltered.map((q) => {
+    const cls = q.status === "done" ? "status-done" : q.status === "ready" ? "status-ready" : "status-locked";
+    const pills = q.entries.map(([k, v]) => {
+      const cur = Number(state.skills[k]) || 1;
+      const ok = q.completedViaWikiSync || cur >= v;
+      return `<span class="skill-pill ${ok ? "sp-ok" : "sp-miss"}">${k.slice(0, 4).toUpperCase()} ${cur}/${v}</span>`;
+    }).join("");
+    return `
+      <div class="road-card ${cls}">
         <div class="road-head">
           <div class="item-slot-sm"><img src="${WIKI_BASE}${q.icon}" alt="${q.name}" onerror="this.style.opacity=0.25" /></div>
-          <div style="flex:1;">
+          <div class="road-head-body">
             <div class="road-stage">${q.stage} &bull; ${q.unlock}</div>
             <div class="road-title">${q.name}</div>
           </div>
-          <span class="road-badge ${badgeCls}">${badgeTxt}</span>
+          <span class="road-badge ${cls}">${q.badgeTxt}</span>
         </div>
         <div class="skill-pill-row">${pills}</div>
         <p class="road-tip">${q.tip}</p>
       </div>
     `;
-  }).join("");
+  }).join("") || `<div style="color:var(--muted);font-size:0.84rem;">No quests match this filter.</div>`;
 
   // 3. Achievements
-  const sum = getAccountSummary();
-  const evaluated = ACHIEVEMENTS.map((a) => ({ ...a, unlocked: a.check(sum), pct: a.prog(sum) }));
-  const unlockedCount = evaluated.filter((a) => a.unlocked).length;
-  const totalPct = Math.round((unlockedCount / evaluated.length) * 100);
-  document.getElementById("achScoreText").textContent = `${unlockedCount} / ${evaluated.length} Unlocked (${totalPct}%)`;
+  const unlockedCount = aEval.filter((a) => a.unlocked).length;
+  const totalPct = Math.round((unlockedCount / aEval.length) * 100);
+  document.getElementById("achScoreText").textContent = `${unlockedCount} / ${aEval.length} Unlocked (${totalPct}%)`;
   document.getElementById("achProgressFill").style.width = totalPct + "%";
 
-  const filtered = evaluated.filter((a) => state.achFilter === "all" || a.cat === state.achFilter);
+  const filtered = aEval.filter((a) => state.achFilter === "all" || a.cat === state.achFilter);
   document.getElementById("achGrid").innerHTML = filtered.map((a) => `
     <div class="ach-card ${a.unlocked ? "ach-unlocked" : ""}">
       <div class="ach-top">
         <div class="item-slot-sm"><img src="${WIKI_BASE}${a.icon}" alt="${a.title}" onerror="this.style.opacity=0.25" /></div>
-        <div style="flex:1;">
+        <div style="flex:1;min-width:0;">
           <div class="ach-cat">${a.cat}</div>
           <div class="ach-title">${a.title}</div>
         </div>
@@ -1164,6 +1202,14 @@ function initUI() {
       document.querySelectorAll(".ach-pill").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.achFilter = btn.dataset.ach;
+      renderRoadmapAndAchievements();
+    };
+  });
+  document.querySelectorAll(".road-filter").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".road-filter").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.roadFilter = btn.dataset.rf;
       renderRoadmapAndAchievements();
     };
   });
