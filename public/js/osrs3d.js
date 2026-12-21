@@ -1,6 +1,7 @@
-// Interactive 3D Old School RuneScape Character Viewer (Three.js + RuneLite .OBJ / .GLTF Loader)
+// Interactive 3D Old School RuneScape Character Viewer (Three.js + RuneLite .OBJ / .PLY / .GLTF Loader)
 import * as THREE from "three";
 import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+import { PLYLoader } from "three/addons/loaders/PLYLoader.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 function makeLavaTexture(infernal = false) {
@@ -122,18 +123,29 @@ export class OSRSCharacterViewer {
         const loader = new OBJLoader();
         obj = await loader.loadAsync(url);
         obj.traverse((child) => {
-          if (child.isMesh && !child.material) {
-            child.material = this._mat(0xb8aa92, { roughness: 0.65 });
-          } else if (child.isMesh && child.material) {
-            child.material.flatShading = true;
+          if (child.isMesh) {
+            child.material = this._mat(0xc9bca4, { roughness: 0.62, metalness: 0.15 });
           }
         });
+      } else if (ext === "ply") {
+        const loader = new PLYLoader();
+        const geom = await loader.loadAsync(url);
+        geom.computeVertexNormals();
+        const hasColors = Boolean(geom.attributes.color);
+        const mat = new THREE.MeshStandardMaterial({
+          color: hasColors ? 0xffffff : 0xc9bca4,
+          vertexColors: hasColors,
+          flatShading: true,
+          roughness: 0.6,
+          metalness: 0.12
+        });
+        obj = new THREE.Mesh(geom, mat);
       } else if (ext === "gltf" || ext === "glb") {
         const loader = new GLTFLoader();
         const gltf = await loader.loadAsync(url);
         obj = gltf.scene;
       } else {
-        throw new Error("Unsupported format. Use .obj, .gltf or .glb from RuneLite Model Dumper.");
+        throw new Error("Unsupported format. Drop .obj, .ply, .gltf or .glb from RuneLite Model Exporter.");
       }
 
       // Normalize scale & center cleanly on the OSRS stone pedestal
