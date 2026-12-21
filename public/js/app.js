@@ -221,6 +221,60 @@ function buildEquipment(includeUpgradeId = null) {
   return eq;
 }
 
+function openSlotPicker(slotKey, label, currentItem) {
+  const box = document.getElementById("slotPicker");
+  const title = document.getElementById("pickerTitle");
+  const search = document.getElementById("pickerSearch");
+  const list = document.getElementById("pickerList");
+  if (!box || !list) return;
+
+  box.style.display = "block";
+  title.textContent = `Choose ${label} Slot`;
+  search.value = "";
+
+  const candidates = Object.entries(GEAR_STATS).filter(([, item]) => item.slot === slotKey);
+
+  const drawList = () => {
+    const q = search.value.trim().toLowerCase();
+    const filtered = candidates.filter(([, item]) => !q || item.name.toLowerCase().includes(q));
+    list.innerHTML = filtered.map(([k, item]) => {
+      const stats = [];
+      if (item.str) stats.push(`+${item.str} Str`);
+      if (item.atk) stats.push(`+${item.atk} Atk`);
+      if (item.rngAtk) stats.push(`+${item.rngAtk} Rng`);
+      if (item.magAtk) stats.push(`+${item.magAtk} Mag`);
+      if (item.magDmg) stats.push(`+${item.magDmg}% MagDmg`);
+      if (item.pray) stats.push(`+${item.pray} Pray`);
+      const isCur = currentItem === item;
+      return `
+        <button class="picker-item ${isCur ? "active" : ""}" data-gkey="${k}">
+          <div class="tbl-item-icon">${item.icon ? `<img src="${WIKI_BASE}${item.icon}" alt="${item.name}" />` : "-"}</div>
+          <div>
+            <strong style="font-size:0.82rem;">${item.name}</strong>
+            <small>${stats.join(" &bull; ") || "No offensive bonus"}</small>
+          </div>
+        </button>
+      `;
+    }).join("") || `<div style="font-size:0.78rem;color:var(--muted);padding:6px;">No items match "${q}".</div>`;
+
+    list.querySelectorAll(".picker-item").forEach((btn) => {
+      btn.onclick = () => {
+        state.presetGear = "owned";
+        state.customSlots[slotKey] = btn.dataset.gkey;
+        box.style.display = "none";
+        saveLocal();
+        renderPaperdollAnd3D();
+        renderBossDps();
+      };
+    });
+  };
+
+  search.oninput = drawList;
+  document.getElementById("pickerCloseBtn").onclick = () => { box.style.display = "none"; };
+  drawList();
+  search.focus();
+}
+
 function renderPaperdollAnd3D() {
   const previewId = state.previewNext && state.topUpgrade ? state.topUpgrade.id : null;
   const eq = buildEquipment(previewId);
@@ -246,17 +300,7 @@ function renderPaperdollAnd3D() {
       el.innerHTML = `<span class="slot-empty">${label}</span>`;
       el.title = `${label}: Empty (Click to equip)`;
     }
-    el.onclick = () => {
-      const opts = SLOT_CYCLE[key];
-      if (!opts || opts.length < 2) return;
-      const curKey = Object.keys(GEAR_STATS).find((k) => GEAR_STATS[k] === eq[key]) || opts[0];
-      const nextKey = opts[(opts.indexOf(curKey) + 1) % opts.length];
-      state.presetGear = "owned";
-      state.customSlots[key] = nextKey;
-      saveLocal();
-      renderPaperdollAnd3D();
-      renderBossDps();
-    };
+    el.onclick = () => openSlotPicker(key, label, eq[key]);
   }
 
   // Render equipment stats summary
