@@ -415,17 +415,17 @@
             <div class="eq-stats-line" id="eqStatsLine"></div>
           </div>
 
-          <!-- Interactive 3D Viewer + RuneLite Model Dumper .OBJ/.GLTF Support -->
+          <!-- Interactive 3D Viewer + RuneLite Model Exporter .OBJ/.PLY/.GLTF Drag & Drop -->
           <div id="viewer3dBox" style="display:none;">
-            <div class="viewport-wrap">
+            <div id="drop3dZone" class="viewport-wrap">
               <canvas id="osrs3dCanvas"></canvas>
             </div>
             <div class="model-bar">
-              <input id="modelFileInput" type="file" accept=".obj,.gltf,.glb" style="display:none;" />
-              <button id="loadModelBtn" class="btn-osrs" style="flex:1;font-size:0.82rem;">Load RuneLite .OBJ / .GLTF</button>
+              <input id="modelFileInput" type="file" accept=".obj,.ply,.gltf,.glb" style="display:none;" />
+              <button id="loadModelBtn" class="btn-osrs" style="flex:1;font-size:0.82rem;">Drop or Load .OBJ / .PLY / .GLTF</button>
               <button id="resetModelBtn" class="btn-secondary" style="display:none;">Reset</button>
             </div>
-            <div class="model-note" id="modelStatusText">Drag to spin 360&deg; or drop your real character exported with RuneLite Model Dumper.</div>
+            <div class="model-note" id="modelStatusText">Drag to spin 360&deg; or drag-and-drop your .OBJ / .PLY file from RuneLite Model Exporter!</div>
           </div>
 
           <div class="preset-row">
@@ -600,10 +600,11 @@
 
           <div class="guide-step">
             <span class="step-num">STEP 2 &bull; REAL 3D CHARACTER</span>
-            <h3>Export Your Exact Character (.OBJ)</h3>
+            <h3>Export Your Exact Character (Model Exporter)</h3>
             <p>
-              Install <strong>Model Dumper</strong> from the RuneLite Plugin Hub.
-              Shift-Right-Click your character in-game, export as <code>.obj</code> (saved in <code>.runelite/models/</code>), then open our <strong>3D Viewer</strong> tab and click <em>Load RuneLite .OBJ / .GLTF</em> to spin your exact OSRS character and armor in 3D!
+              Install <strong>Model Exporter</strong> from the RuneLite Plugin Hub (enable <code>PLY</code> format in its settings for full colors!).
+              In-game, <strong>right-click the Inventory tab icon</strong> (Resizable Modern layout) or Equipment tab icon and click <em>Export Model</em>.
+              Then drag-and-drop the saved file from <code>.runelite/models/</code> right onto our <strong>3D Viewer</strong>!
             </p>
           </div>
 
