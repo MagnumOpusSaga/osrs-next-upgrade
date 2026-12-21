@@ -170,6 +170,19 @@
       font-size: 0.78rem; color: var(--muted);
     }
     .eq-stats-line strong { color: var(--green); }
+    .slot-picker {
+      margin-top: 10px; background: var(--inset); border: 2px solid var(--orange);
+      border-radius: 6px; padding: 10px; display: none;
+    }
+    .picker-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .picker-head strong { color: var(--yellow); font-size: 0.86rem; }
+    .picker-list { max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 7px; }
+    .picker-item {
+      display: flex; align-items: center; gap: 9px; padding: 6px 8px; border-radius: 4px;
+      background: var(--panel-dark); border: 1px solid var(--bevel-d); cursor: pointer; text-align: left; color: var(--white);
+    }
+    .picker-item:hover, .picker-item.active { border-color: var(--yellow); background: #3b3124; }
+    .picker-item small { display: block; color: var(--muted); font-size: 0.72rem; }
 
     /* 3D Viewer Box */
     .viewport-wrap {
@@ -470,6 +483,15 @@
               <div class="eq-slot" id="slot_ring"></div>
             </div>
             <div class="eq-stats-line" id="eqStatsLine"></div>
+            <div style="text-align:center;font-size:0.72rem;color:var(--muted);margin-top:6px;">Click any slot above to choose your exact worn item</div>
+            <div id="slotPicker" class="slot-picker">
+              <div class="picker-head">
+                <strong id="pickerTitle">Select Item</strong>
+                <button id="pickerCloseBtn" class="btn-secondary" style="padding:3px 8px;font-size:0.72rem;">Close</button>
+              </div>
+              <input id="pickerSearch" class="osrs-input" type="text" placeholder="Filter items..." style="width:100%;padding:6px 9px;font-size:0.82rem;" />
+              <div id="pickerList" class="picker-list"></div>
+            </div>
           </div>
 
           <!-- Interactive 3D Viewer + RuneLite Model Exporter .OBJ/.PLY/.GLTF Drag & Drop -->
