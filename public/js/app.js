@@ -977,9 +977,9 @@ function downloadPlayerCardPng() {
   ctx.fillText(`${nextName} (${nextCost})`, 108, 486);
 
   // Footer
-  ctx.font = "bold 22px system-ui, sans-serif";
+  ctx.font = "bold 20px system-ui, sans-serif";
   ctx.fillStyle = "#b6a890";
-  ctx.fillText("nextosrsupgrade.com  |  Live Hiscores & Boss DPS  |  discord.gg/yk6vk6Aadp", 80, 568);
+  ctx.fillText("nextosrsupgrade.com  |  discord.gg/yk6vk6Aadp  |  Not affiliated with Jagex Ltd.", 80, 568);
 
   const a = document.createElement("a");
   a.download = `osrs-card-${displayName.replace(/\s+/g, "_")}.png`;
