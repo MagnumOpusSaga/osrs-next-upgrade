@@ -1,8 +1,9 @@
 import { SKILL_LIST, UPGRADES, QUESTS, FIRST_KILLS, ACHIEVEMENTS } from "./data.js";
+import { BOSSES, GEAR_STATS, sumEquipmentBonuses, calculateBossDps } from "./dps.js";
 import { OSRSCharacterViewer } from "./osrs3d.js";
 
 const WIKI_BASE = "https://oldschool.runescape.wiki/images/";
-const STORAGE_KEY = "osrs_next_upgrade_state_v3";
+const STORAGE_KEY = "osrs_next_upgrade_state_v4";
 
 const state = {
   rsn: "",
@@ -10,8 +11,10 @@ const state = {
   cashM: 18,
   styleFilter: "all",
   achFilter: "all",
+  selectedBoss: "vorkath",
+  charView: "paperdoll", // "paperdoll" | "3d"
   previewNext: false,
-  preset3d: "owned",
+  presetGear: "owned",
   skills: {
     attack: 75, strength: 80, defence: 72, ranged: 78, prayer: 70, magic: 76, hitpoints: 78,
     slayer: 68, construction: 65, agility: 66, smithing: 65, mining: 64, herblore: 60,
@@ -19,6 +22,7 @@ const state = {
     firemaking: 65, cooking: 70, fishing: 64, runecrafting: 52
   },
   bossKcs: {},
+  wikiSync: null, // { questsDone, questsTotal, questsMap, combatAchievements, clogCount }
   owned: new Set(["d_scim", "neitiznot", "bgloves", "ddef", "torso", "dboots"]),
   gePrices: {},
   geMapping: [],
@@ -107,84 +111,167 @@ function meetsReqs(reqs) {
   return missing;
 }
 
-function deriveLoadoutFromOwned(includeUpgrade = null) {
-  if (state.preset3d === "mid") {
-    return { head: "slayhelm", cape: "firecape", body: "torso", legs: "default", weapon: "fang", offhand: "ddef", boots: "dboots" };
+function buildEquipment(includeUpgradeId = null) {
+  if (state.presetGear === "mid" && !includeUpgradeId) {
+    return {
+      head: GEAR_STATS.slayhelm, cape: GEAR_STATS.firecape, neck: GEAR_STATS.fury, ammo: GEAR_STATS.blessing,
+      weapon: GEAR_STATS.fang, body: GEAR_STATS.torso, offhand: GEAR_STATS.ddef,
+      legs: GEAR_STATS.default_l, hands: GEAR_STATS.bgloves, boots: GEAR_STATS.dboots, ring: GEAR_STATS.berserker
+    };
   }
-  if (state.preset3d === "bowfa") {
-    return { head: "crystal", cape: "assembler", body: "crystal", legs: "crystal", weapon: "bowfa", offhand: "none", boots: "dboots" };
+  if (state.presetGear === "bowfa" && !includeUpgradeId) {
+    return {
+      head: GEAR_STATS.crystal_h, cape: GEAR_STATS.assembler, neck: GEAR_STATS.anguish, ammo: GEAR_STATS.blessing,
+      weapon: GEAR_STATS.bowfa, body: GEAR_STATS.crystal_b, offhand: GEAR_STATS.none,
+      legs: GEAR_STATS.crystal_l, hands: GEAR_STATS.bgloves, boots: GEAR_STATS.dboots, ring: GEAR_STATS.lightbearer
+    };
   }
-  if (state.preset3d === "endgame") {
-    return { head: "slayhelm", cape: "inferno", body: "bandos", legs: "bandos", weapon: "tbow", offhand: "none", boots: "primordial" };
+  if (state.presetGear === "endgame" && !includeUpgradeId) {
+    return {
+      head: GEAR_STATS.slayhelm, cape: GEAR_STATS.inferno, neck: GEAR_STATS.anguish, ammo: GEAR_STATS.blessing,
+      weapon: GEAR_STATS.tbow, body: GEAR_STATS.bandos, offhand: GEAR_STATS.none,
+      legs: GEAR_STATS.tassets, hands: GEAR_STATS.ferocious, boots: GEAR_STATS.dboots, ring: GEAR_STATS.lightbearer
+    };
   }
 
   const active = new Set(state.owned);
-  if (includeUpgrade) active.add(includeUpgrade.id);
+  if (includeUpgradeId) active.add(includeUpgradeId);
 
-  const loadout = {
-    head: "default",
-    cape: "default",
-    body: "default",
-    legs: "default",
-    weapon: "d_scim",
-    offhand: "none",
-    boots: "default"
+  const eq = {
+    head: active.has("slayhelm") ? GEAR_STATS.slayhelm : GEAR_STATS.neitiznot,
+    cape: active.has("inferno") ? GEAR_STATS.inferno : active.has("firecape") ? GEAR_STATS.firecape : active.has("assembler") ? GEAR_STATS.assembler : GEAR_STATS.default_c,
+    neck: active.has("anguish") ? GEAR_STATS.anguish : active.has("occult") ? GEAR_STATS.occult : GEAR_STATS.fury,
+    ammo: GEAR_STATS.blessing,
+    weapon: GEAR_STATS.d_scim,
+    body: active.has("bandos") ? GEAR_STATS.bandos : active.has("torso") ? GEAR_STATS.torso : GEAR_STATS.default_b,
+    offhand: active.has("ddef") ? GEAR_STATS.ddef : GEAR_STATS.none,
+    legs: active.has("bandos") ? GEAR_STATS.tassets : GEAR_STATS.default_l,
+    hands: active.has("ferocious") ? GEAR_STATS.ferocious : GEAR_STATS.bgloves,
+    boots: GEAR_STATS.dboots,
+    ring: active.has("lightbearer") ? GEAR_STATS.lightbearer : GEAR_STATS.berserker
   };
 
-  if (active.has("neitiznot")) loadout.head = "neitiznot";
-  if (active.has("slayhelm")) loadout.head = "slayhelm";
-  if (active.has("bowfa")) loadout.head = "crystal";
+  if (active.has("whip")) eq.weapon = GEAR_STATS.whip;
+  if (active.has("blowpipe")) eq.weapon = GEAR_STATS.blowpipe;
+  if (active.has("fang")) eq.weapon = GEAR_STATS.fang;
+  if (active.has("bowfa")) {
+    eq.weapon = GEAR_STATS.bowfa;
+    eq.head = GEAR_STATS.crystal_h;
+    eq.body = GEAR_STATS.crystal_b;
+    eq.legs = GEAR_STATS.crystal_l;
+  }
+  if (active.has("shadow")) {
+    eq.weapon = GEAR_STATS.shadow;
+    eq.body = GEAR_STATS.ancestral_b;
+    eq.legs = GEAR_STATS.ancestral_l;
+    eq.neck = GEAR_STATS.occult;
+  }
+  if (active.has("tbow")) eq.weapon = GEAR_STATS.tbow;
+  if (eq.weapon.twoHand) eq.offhand = GEAR_STATS.none;
 
-  if (active.has("assembler")) loadout.cape = "assembler";
-  if (active.has("firecape")) loadout.cape = "firecape";
-  if (active.has("inferno")) loadout.cape = "inferno";
-
-  if (active.has("torso")) loadout.body = "torso";
-  if (active.has("bandos")) { loadout.body = "bandos"; loadout.legs = "bandos"; }
-  if (active.has("bowfa")) { loadout.body = "crystal"; loadout.legs = "crystal"; }
-
-  if (active.has("dboots")) loadout.boots = "dboots";
-  if (active.has("ddef")) loadout.offhand = "ddef";
-
-  if (active.has("whip")) loadout.weapon = "whip";
-  if (active.has("blowpipe")) loadout.weapon = "blowpipe";
-  if (active.has("fang")) loadout.weapon = "fang";
-  if (active.has("bowfa")) loadout.weapon = "bowfa";
-  if (active.has("shadow")) { loadout.weapon = "shadow"; loadout.body = "ancestral"; loadout.legs = "ancestral"; }
-  if (active.has("tbow")) loadout.weapon = "tbow";
-
-  return loadout;
+  return eq;
 }
 
-function sync3DCharacter() {
-  if (!viewer) return;
-  const previewItem = state.previewNext ? state.topUpgrade : null;
-  const loadout = deriveLoadoutFromOwned(previewItem);
-  viewer.applyLoadout(loadout);
+function renderPaperdollAnd3D() {
+  const previewId = state.previewNext && state.topUpgrade ? state.topUpgrade.id : null;
+  const eq = buildEquipment(previewId);
+  const bonuses = sumEquipmentBonuses(eq);
 
-  const tag = document.getElementById("char3dLoadoutTag");
-  if (tag) {
-    if (state.previewNext && state.topUpgrade) {
-      tag.textContent = "Previewing: " + state.topUpgrade.name;
-      tag.style.color = "var(--green)";
-    } else if (state.preset3d !== "owned") {
-      tag.textContent = "Preset Loadout: " + state.preset3d.toUpperCase();
-      tag.style.color = "var(--orange)";
+  // Render authentic 11-slot OSRS Worn Equipment grid
+  const slotMap = [
+    ["head", "Head"], ["cape", "Cape"], ["neck", "Neck"], ["ammo", "Ammo"],
+    ["weapon", "Weapon"], ["body", "Body"], ["offhand", "Shield"],
+    ["legs", "Legs"], ["hands", "Hands"], ["boots", "Feet"], ["ring", "Ring"]
+  ];
+  for (const [key, label] of slotMap) {
+    const el = document.getElementById("slot_" + key);
+    if (!el) continue;
+    const item = eq[key];
+    if (item && item.icon) {
+      el.innerHTML = `<img src="${WIKI_BASE}${item.icon}" alt="${item.name}" title="${item.name}" onerror="this.style.opacity=0.2" />`;
+      el.title = `${label}: ${item.name}`;
     } else {
-      tag.textContent = (state.rsn ? state.rsn + "'s Gear" : "Your Owned Gear") + " (" + state.owned.size + "/24)";
-      tag.style.color = "var(--yellow)";
+      el.innerHTML = `<span class="slot-empty">${label}</span>`;
+      el.title = `${label}: Empty`;
     }
   }
+
+  // Render equipment stats summary
+  document.getElementById("eqStatsLine").innerHTML = `
+    <span>Atk <strong>+${bonuses.atk}</strong></span>
+    <span>Str <strong>+${bonuses.str}</strong></span>
+    <span>Rng <strong>+${bonuses.rngAtk}</strong></span>
+    <span>Mag <strong>+${bonuses.magAtk}</strong></span>
+    <span>Pray <strong>+${bonuses.pray}</strong></span>
+  `;
+
+  const lbl = document.getElementById("charLoadoutTag");
+  if (lbl) {
+    if (previewId && state.topUpgrade) {
+      lbl.textContent = "Previewing: " + state.topUpgrade.name;
+      lbl.style.color = "var(--green)";
+    } else if (state.presetGear !== "owned") {
+      lbl.textContent = "Preset: " + state.presetGear.toUpperCase();
+      lbl.style.color = "var(--orange)";
+    } else {
+      lbl.textContent = (state.rsn ? state.rsn + "'s Gear" : "Your Worn Gear") + " (" + state.owned.size + "/24)";
+      lbl.style.color = "var(--yellow)";
+    }
+  }
+
+  // Sync 3D viewer if initialized & not showing a custom RuneLite OBJ/GLTF
+  if (viewer && !viewer.hasCustomModel) {
+    const to3d = {
+      head: eq.head === GEAR_STATS.crystal_h ? "crystal" : eq.head === GEAR_STATS.slayhelm ? "slayhelm" : "neitiznot",
+      cape: eq.cape === GEAR_STATS.inferno ? "inferno" : eq.cape === GEAR_STATS.firecape ? "firecape" : eq.cape === GEAR_STATS.assembler ? "assembler" : "default",
+      body: eq.body === GEAR_STATS.crystal_b ? "crystal" : eq.body === GEAR_STATS.bandos ? "bandos" : eq.body === GEAR_STATS.ancestral_b ? "ancestral" : eq.body === GEAR_STATS.torso ? "torso" : "default",
+      legs: eq.legs === GEAR_STATS.crystal_l ? "crystal" : eq.legs === GEAR_STATS.tassets ? "bandos" : eq.legs === GEAR_STATS.ancestral_l ? "ancestral" : "default",
+      weapon: Object.keys(GEAR_STATS).find((k) => GEAR_STATS[k] === eq.weapon) || "d_scim",
+      offhand: eq.offhand === GEAR_STATS.ddef ? "ddef" : "none",
+      boots: "dboots"
+    };
+    viewer.applyLoadout(to3d);
+  }
+}
+
+function renderBossDps() {
+  const boss = BOSSES.find((b) => b.id === state.selectedBoss) || BOSSES[0];
+  const curEq = buildEquipment(null);
+  const curDps = calculateBossDps(state.skills, state.owned, curEq, boss);
+
+  const nextUpg = state.topUpgrade && !state.owned.has(state.topUpgrade.id) ? state.topUpgrade : null;
+  let deltaHtml = `<span class="dps-pill">All milestones unlocked</span>`;
+
+  if (nextUpg) {
+    const nextOwned = new Set(state.owned);
+    nextOwned.add(nextUpg.id);
+    const nextEq = buildEquipment(nextUpg.id);
+    const nextDps = calculateBossDps(state.skills, nextOwned, nextEq, boss);
+    const pctGain = curDps.dps > 0 ? ((nextDps.dps - curDps.dps) / curDps.dps) * 100 : 0;
+    const gainText = pctGain > 0.5
+      ? `+${pctGain.toFixed(1)}% DPS (${curDps.dps} -> ${nextDps.dps})`
+      : `Utility / Tank Upgrade (DPS: ${curDps.dps})`;
+    deltaHtml = `<span class="dps-pill ${pctGain > 0.5 ? "dps-up" : ""}">With ${nextUpg.name.split(" (")[0]}: <strong>${gainText}</strong></span>`;
+  }
+
+  document.getElementById("dpsNumbers").innerHTML = `
+    <div class="dps-stat"><small>Current DPS</small><strong>${curDps.dps}</strong></div>
+    <div class="dps-stat"><small>Max Hit</small><strong>${curDps.maxHit}</strong></div>
+    <div class="dps-stat"><small>Accuracy</small><strong>${curDps.accPct}%</strong></div>
+    <div class="dps-stat"><small>Avg Kill</small><strong>${curDps.ttkSec}s</strong></div>
+  `;
+  document.getElementById("dpsDeltaRow").innerHTML = deltaHtml;
 }
 
 function renderTopBadges() {
   const sum = getAccountSummary();
-  document.getElementById("badgeCombat").textContent = "Combat " + sum.combat;
+  document.getElementById("badgeCombat").textContent = "CB " + sum.combat;
   document.getElementById("badgeTotal").textContent = "Total " + sum.total.toLocaleString();
-  document.getElementById("badgeBossKc").textContent = "Boss KC " + sum.totalBossKc.toLocaleString();
-  document.getElementById("badgeMode").textContent = state.accountMode === "ironman" ? "Ironman" : "Main";
+  if (state.wikiSync) {
+    document.getElementById("badgeWikiSync").style.display = "inline-block";
+    document.getElementById("badgeWikiSync").textContent = `WikiSync: ${state.wikiSync.questsDone} Quests | ${state.wikiSync.combatAchievements} CAs`;
+  }
 
-  // Sync quick stat inputs
   for (const k of ["attack", "strength", "defence", "ranged", "prayer", "magic", "slayer", "construction"]) {
     const inp = document.getElementById("stat_" + k);
     if (inp && document.activeElement !== inp) inp.value = state.skills[k];
@@ -218,15 +305,13 @@ function renderUpgrades() {
   const nextBest = ranked.find((u) => !u.owned) || ranked[0];
   state.topUpgrade = nextBest;
 
-  // Progress bar
   const ownedCount = ranked.filter((u) => u.owned).length;
   const remGp = ranked.filter((u) => !u.owned).reduce((a, u) => a + u.cost, 0);
   const pct = Math.round((ownedCount / UPGRADES.length) * 100);
   document.getElementById("progressFill").style.width = pct + "%";
-  document.getElementById("progressLabel").textContent = `${ownedCount} / ${UPGRADES.length} Milestones Unlocked (${pct}%)`;
-  document.getElementById("remainingGpLabel").textContent = "Remaining Budget: " + fmtGp(remGp);
+  document.getElementById("progressLabel").textContent = `${ownedCount} / ${UPGRADES.length} Milestones (${pct}%)`;
+  document.getElementById("remainingGpLabel").textContent = "Remaining: " + fmtGp(remGp);
 
-  // Hero #1 Next Upgrade Card
   const hero = document.getElementById("heroUpgradeCard");
   if (nextBest && !nextBest.owned) {
     const reqText = nextBest.missing.length === 0
@@ -244,7 +329,6 @@ function renderUpgrades() {
           <h2 class="hero-title">${nextBest.name}</h2>
           <div class="pill-row">
             <span class="pill pill-gold">${fmtGp(nextBest.cost)}</span>
-            <span class="pill pill-blue">ROI ${nextBest.roi}/100</span>
             ${reqText}
             ${budgetTag}
           </div>
@@ -253,7 +337,7 @@ function renderUpgrades() {
       <p class="hero-why">${nextBest.why}</p>
       <div class="hero-actions">
         <button class="btn-osrs" id="heroMarkOwnedBtn">Mark Owned</button>
-        <button class="btn-secondary" id="heroPreview3dBtn">${state.previewNext ? "Exit 3D Preview" : "Preview on 3D Character"}</button>
+        <button class="btn-secondary" id="heroPreviewBtn">${state.previewNext ? "Exit Preview" : "Preview Equipped"}</button>
       </div>
     `;
     document.getElementById("heroMarkOwnedBtn").onclick = () => {
@@ -262,33 +346,30 @@ function renderUpgrades() {
       saveLocal();
       renderAll();
     };
-    document.getElementById("heroPreview3dBtn").onclick = () => {
-      state.preset3d = "owned";
+    document.getElementById("heroPreviewBtn").onclick = () => {
+      state.presetGear = "owned";
       state.previewNext = !state.previewNext;
       renderAll();
     };
   } else {
-    hero.innerHTML = `<div class="hero-kicker">ALL 24 MILESTONES UNLOCKED</div><h2 class="hero-title">Maxed Endgame Progression!</h2><p class="hero-why">You have checked off every core upgrade on this roadmap.</p>`;
+    hero.innerHTML = `<div class="hero-kicker">ALL 24 MILESTONES COMPLETE</div><h2 class="hero-title">Endgame Progression Complete!</h2>`;
   }
 
-  // Upgrade List
   const listEl = document.getElementById("upgradeList");
   const filtered = ranked.filter((u) => state.styleFilter === "all" || u.style === state.styleFilter);
   listEl.innerHTML = filtered.map((u) => {
     const reqBadge = u.missing.length === 0
-      ? `<span class="mini-tag tag-ok">Stats OK</span>`
+      ? `<span class="mini-tag tag-ok">Ready</span>`
       : `<span class="mini-tag tag-miss">${u.missing.map((m) => `${m.cur}/${m.req} ${m.skill.slice(0, 4)}`).join(", ")}</span>`;
     return `
       <div class="upg-row ${u.owned ? "upg-owned" : ""}">
         <div class="item-slot-sm"><img src="${WIKI_BASE}${u.icon}" alt="${u.name}" onerror="this.style.opacity=0.25" /></div>
         <div class="upg-info">
           <div class="upg-name">${u.name} <span class="tier-chip">${u.tier}</span></div>
-          <div class="upg-meta">${fmtGp(u.cost)} &bull; ROI ${u.roi} ${reqBadge}</div>
+          <div class="upg-meta">${fmtGp(u.cost)} ${reqBadge}</div>
           <div class="upg-desc">${u.why}</div>
         </div>
-        <button class="btn-check ${u.owned ? "checked" : ""}" data-id="${u.id}">
-          ${u.owned ? "Owned" : "Mark Owned"}
-        </button>
+        <button class="btn-check ${u.owned ? "checked" : ""}" data-id="${u.id}">${u.owned ? "Owned" : "Mark Owned"}</button>
       </div>
     `;
   }).join("");
@@ -298,84 +379,81 @@ function renderUpgrades() {
       const id = btn.dataset.id;
       if (state.owned.has(id)) state.owned.delete(id);
       else state.owned.add(id);
-      state.preset3d = "owned";
+      state.presetGear = "owned";
       saveLocal();
       renderAll();
     };
   });
 }
 
-function renderRoadmap() {
+function renderRoadmapAndAchievements() {
   // 1. First-Kill Timeline
-  const fkEl = document.getElementById("firstKillGrid");
-  fkEl.innerHTML = FIRST_KILLS.map((fk) => {
+  document.getElementById("firstKillGrid").innerHTML = FIRST_KILLS.map((fk) => {
     const kc = state.bossKcs[fk.kcKey] || 0;
     const missing = meetsReqs(fk.reqs);
-    let statusClass = "status-locked";
-    let statusText = `Train: ${missing.slice(0, 3).map((m) => `${m.cur}/${m.req} ${m.skill}`).join(", ")}`;
-    if (kc > 0) {
-      statusClass = "status-done";
-      statusText = `ACHIEVED: ${kc.toLocaleString()} KC`;
-    } else if (missing.length === 0) {
-      statusClass = "status-ready";
-      statusText = "READY FOR FIRST KILL NOW!";
-    }
+    let cls = "status-locked";
+    let txt = `Train: ${missing.slice(0, 3).map((m) => `${m.cur}/${m.req} ${m.skill}`).join(", ")}`;
+    if (kc > 0) { cls = "status-done"; txt = `DONE: ${kc.toLocaleString()} KC`; }
+    else if (missing.length === 0) { cls = "status-ready"; txt = "READY NOW!"; }
     return `
-      <div class="road-card ${statusClass}">
+      <div class="road-card ${cls}">
         <div class="road-head">
           <div class="item-slot-sm"><img src="${WIKI_BASE}${fk.icon}" alt="${fk.boss}" onerror="this.style.opacity=0.25" /></div>
           <div style="flex:1;">
             <div class="road-stage">${fk.stage} &bull; ${fk.gph}</div>
             <div class="road-title">${fk.boss}</div>
           </div>
-          <span class="road-badge ${statusClass}">${statusText}</span>
+          <span class="road-badge ${cls}">${txt}</span>
         </div>
         <p class="road-tip">${fk.gearTip}</p>
       </div>
     `;
   }).join("");
 
-  // 2. Quest Readiness Tracker
-  const qEl = document.getElementById("questGrid");
-  qEl.innerHTML = QUESTS.map((q) => {
+  // 2. Quest Readiness (enhanced with live RuneLite WikiSync!)
+  const qMap = state.wikiSync?.questsMap || {};
+  document.getElementById("questGrid").innerHTML = QUESTS.map((q) => {
+    const completedViaWikiSync = qMap[q.name] === 2;
     const entries = Object.entries(q.reqs);
     const met = entries.filter(([k, v]) => (Number(state.skills[k]) || 1) >= v).length;
     const pct = Math.round((met / entries.length) * 100);
     const ready = met === entries.length;
+
+    let badgeCls = ready ? "status-ready" : "status-locked";
+    let badgeTxt = ready ? "STATS READY" : pct + "% Ready";
+    if (completedViaWikiSync) {
+      badgeCls = "status-done";
+      badgeTxt = "COMPLETED (WikiSync)";
+    }
+
     const pills = entries.map(([k, v]) => {
       const cur = Number(state.skills[k]) || 1;
-      const ok = cur >= v;
+      const ok = completedViaWikiSync || cur >= v;
       return `<span class="skill-pill ${ok ? "sp-ok" : "sp-miss"}">${k.slice(0, 4).toUpperCase()} ${cur}/${v}</span>`;
     }).join("");
 
     return `
-      <div class="road-card ${ready ? "status-done" : ""}">
+      <div class="road-card ${completedViaWikiSync ? "status-done" : ready ? "status-ready" : ""}">
         <div class="road-head">
           <div class="item-slot-sm"><img src="${WIKI_BASE}${q.icon}" alt="${q.name}" onerror="this.style.opacity=0.25" /></div>
           <div style="flex:1;">
-            <div class="road-stage">${q.stage} Quest &bull; Unlocks: ${q.unlock}</div>
+            <div class="road-stage">${q.stage} &bull; ${q.unlock}</div>
             <div class="road-title">${q.name}</div>
           </div>
-          <span class="road-badge ${ready ? "status-done" : "status-locked"}">${ready ? "STATS READY" : pct + "% Ready"}</span>
+          <span class="road-badge ${badgeCls}">${badgeTxt}</span>
         </div>
         <div class="skill-pill-row">${pills}</div>
         <p class="road-tip">${q.tip}</p>
       </div>
     `;
   }).join("");
-}
 
-function renderAchievements() {
+  // 3. Achievements
   const sum = getAccountSummary();
-  const evaluated = ACHIEVEMENTS.map((a) => ({
-    ...a,
-    unlocked: a.check(sum),
-    pct: a.prog(sum)
-  }));
+  const evaluated = ACHIEVEMENTS.map((a) => ({ ...a, unlocked: a.check(sum), pct: a.prog(sum) }));
   const unlockedCount = evaluated.filter((a) => a.unlocked).length;
   const totalPct = Math.round((unlockedCount / evaluated.length) * 100);
-
-  document.getElementById("achScoreText").textContent = `${unlockedCount} / ${evaluated.length} Achievements Unlocked (${totalPct}%)`;
+  document.getElementById("achScoreText").textContent = `${unlockedCount} / ${evaluated.length} Unlocked (${totalPct}%)`;
   document.getElementById("achProgressFill").style.width = totalPct + "%";
 
   const filtered = evaluated.filter((a) => state.achFilter === "all" || a.cat === state.achFilter);
@@ -387,7 +465,7 @@ function renderAchievements() {
           <div class="ach-cat">${a.cat}</div>
           <div class="ach-title">${a.title}</div>
         </div>
-        <span class="ach-state">${a.unlocked ? "UNLOCKED" : a.pct + "%"}</span>
+        <span class="ach-state">${a.unlocked ? "DONE" : a.pct + "%"}</span>
       </div>
       <div class="ach-desc">${a.desc}</div>
       <div class="mini-bar"><div class="mini-bar-fill" style="width:${a.unlocked ? 100 : a.pct}%"></div></div>
@@ -397,9 +475,7 @@ function renderAchievements() {
 
 function renderGePulseAndFlips() {
   const bond = state.gePrices[13190];
-  if (bond) {
-    document.getElementById("bondPriceEl").textContent = fmtGp(bond.high || bond.low);
-  }
+  if (bond) document.getElementById("bondPriceEl").textContent = fmtGp(bond.high || bond.low);
 
   const search = (document.getElementById("flipSearch")?.value || "").trim().toLowerCase();
   const maxBudget = Number(document.getElementById("flipBudget")?.value || 0);
@@ -407,13 +483,13 @@ function renderGePulseAndFlips() {
 
   const rows = [];
   for (const item of state.geMapping) {
+    if (item.id === 13190) continue; // Bond has 10% conversion fee
     const p = state.gePrices[item.id];
     const v = state.geVolumes[item.id];
     if (!p || !p.high || !p.low || p.high <= p.low) continue;
     const vol = (v?.highPriceVolume || 0) + (v?.lowPriceVolume || 0);
     if (vol < 20) continue;
 
-    // Official OSRS 2% GE tax (capped at 5M GP, 0 below 50 GP)
     const tax = p.high < 50 ? 0 : Math.min(5000000, Math.floor(p.high * 0.02));
     const margin = p.high - p.low - tax;
     if (margin <= 0) continue;
@@ -426,42 +502,25 @@ function renderGePulseAndFlips() {
     if (maxBudget > 0 && p.low > maxBudget) continue;
 
     rows.push({
-      id: item.id,
-      name: item.name,
-      icon: item.icon ? item.icon.replace(/ /g, "_") : "",
-      low: p.low,
-      high: p.high,
-      tax,
-      margin,
-      roi,
-      vol,
-      maxProfit,
+      id: item.id, name: item.name, low: p.low, high: p.high, margin, roi, vol, maxProfit,
       score: Math.log10(vol + 1) * Math.sqrt(margin) * Math.min(roi, 15)
     });
   }
 
-  rows.sort((a, b) => {
-    if (sortBy === "margin") return b.margin - a.margin;
-    if (sortBy === "roi") return b.roi - a.roi;
-    if (sortBy === "vol") return b.vol - a.vol;
-    return b.score - a.score;
-  });
+  rows.sort((a, b) => sortBy === "margin" ? b.margin - a.margin : sortBy === "roi" ? b.roi - a.roi : sortBy === "vol" ? b.vol - a.vol : b.score - a.score);
 
-  // Top 4 Market Pulse Cards
   const pulseEl = document.getElementById("gePulseCards");
   if (pulseEl) {
     pulseEl.innerHTML = rows.slice(0, 4).map((r) => `
       <div class="pulse-mini-card">
         <div class="pulse-mini-name">${r.name}</div>
         <div class="pulse-mini-profit">+${fmtGp(r.margin)} (${r.roi.toFixed(1)}% ROI)</div>
-        <div class="pulse-mini-sub">Buy ${fmtGp(r.low)} &rarr; Sell ${fmtGp(r.high)} &bull; 1h Vol: ${r.vol}</div>
+        <div class="pulse-mini-sub">Buy ${fmtGp(r.low)} &rarr; Sell ${fmtGp(r.high)} &bull; ${r.vol}/h</div>
       </div>
     `).join("");
   }
 
-  const tbody = document.getElementById("flipTableBody");
-  if (!tbody) return;
-  tbody.innerHTML = rows.slice(0, 40).map((r) => `
+  document.getElementById("flipTableBody").innerHTML = rows.slice(0, 40).map((r) => `
     <tr>
       <td><strong>${r.name}</strong></td>
       <td>${fmtGp(r.low)}</td>
@@ -471,7 +530,7 @@ function renderGePulseAndFlips() {
       <td>${r.vol.toLocaleString()}</td>
       <td style="color:var(--yellow);">${r.maxProfit > 0 ? fmtGp(r.maxProfit) : "-"}</td>
     </tr>
-  `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No flips match your filters right now.</td></tr>`;
+  `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">No flips match your filters.</td></tr>`;
 }
 
 async function fetchGeData() {
@@ -490,32 +549,30 @@ async function fetchGeData() {
   }
 }
 
-async function fetchHiscores(rsn) {
+async function fetchAccount(rsn) {
   const clean = rsn.trim();
   if (!clean) return;
   const statusEl = document.getElementById("hiscoreStatus");
-  statusEl.textContent = `Syncing live OSRS Hiscores for "${clean}"...`;
+  statusEl.textContent = `Syncing live OSRS Hiscores & RuneLite WikiSync for "${clean}"...`;
   statusEl.style.color = "var(--orange)";
 
   try {
-    // POST forces Wise Old Man to fetch a fresh snapshot directly from Jagex Hiscores
-    let res = await fetch(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(clean)}`, { method: "POST" });
-    if (!res.ok) {
-      res = await fetch(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(clean)}`);
-    }
-    if (!res.ok) throw new Error("Player not found on OSRS Hiscores");
+    // Parallel fetch: Wise Old Man (live Jagex Hiscores + Boss KCs) + RuneLite WikiSync (Quests, Diaries, CAs!)
+    const womPromise = fetch(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(clean)}`, { method: "POST" })
+      .then((r) => r.ok ? r : fetch(`https://api.wiseoldman.net/v2/players/${encodeURIComponent(clean)}`));
+    const wikiPromise = fetch(`https://sync.runescape.wiki/runelite/player/${encodeURIComponent(clean)}/STANDARD`).catch(() => null);
 
-    const data = await res.json();
+    const [womRes, wikiRes] = await Promise.all([womPromise, wikiPromise]);
+    if (!womRes.ok) throw new Error("Player not found on OSRS Hiscores");
+
+    const data = await womRes.json();
     const snap = data.latestSnapshot?.data;
     if (!snap?.skills) throw new Error("No skill snapshot returned");
 
     state.rsn = data.displayName || clean;
     state.accountMode = (data.type && data.type !== "regular") ? "ironman" : "main";
-
     for (const k of SKILL_LIST) {
-      if (snap.skills[k]?.level) {
-        state.skills[k] = snap.skills[k].level;
-      }
+      if (snap.skills[k]?.level) state.skills[k] = snap.skills[k].level;
     }
     state.bossKcs = {};
     if (snap.bosses) {
@@ -524,18 +581,39 @@ async function fetchHiscores(rsn) {
       }
     }
 
-    // Update URL cleanly for sharing
+    // Parse RuneLite WikiSync if available
+    state.wikiSync = null;
+    if (wikiRes && wikiRes.ok) {
+      const wd = await wikiRes.json();
+      const qMap = wd.quests || {};
+      const qDone = Object.values(qMap).filter((v) => v === 2).length;
+      state.wikiSync = {
+        questsDone: qDone,
+        questsTotal: Object.keys(qMap).length,
+        questsMap: qMap,
+        combatAchievements: (wd.combat_achievements || []).length,
+        clogCount: wd.collectionLogItemCount || 0
+      };
+      // Auto-mark quest-locked upgrades when WikiSync confirms quest completion!
+      if (qMap["Recipe for Disaster"] === 2) state.owned.add("bgloves");
+      if (qMap["Monkey Madness I"] === 2) state.owned.add("d_scim");
+      if (qMap["The Fremennik Isles"] === 2) state.owned.add("neitiznot");
+    }
+
     const url = new URL(window.location.href);
     url.searchParams.set("rsn", state.rsn);
     window.history.replaceState({}, "", url.toString());
 
     document.getElementById("rsnInput").value = state.rsn;
-    statusEl.textContent = `Synced live Hiscores & Boss KCs for ${state.rsn} (${data.type || "regular"}).`;
+    const wikiNote = state.wikiSync
+      ? ` + WikiSync (${state.wikiSync.questsDone} Quests, ${state.wikiSync.combatAchievements} CAs)`
+      : " (Tip: install RuneLite WikiSync for automatic Quest & Diary sync!)";
+    statusEl.textContent = `Synced ${state.rsn}${wikiNote}`;
     statusEl.style.color = "var(--green)";
     saveLocal();
     renderAll();
   } catch (err) {
-    statusEl.textContent = `Could not fetch "${clean}": ${err.message}`;
+    statusEl.textContent = `Could not sync "${clean}": ${err.message}`;
     statusEl.style.color = "var(--red)";
   }
 }
@@ -543,20 +621,14 @@ async function fetchHiscores(rsn) {
 function renderAll() {
   renderTopBadges();
   renderUpgrades();
-  renderRoadmap();
-  renderAchievements();
+  renderBossDps();
+  renderPaperdollAnd3D();
+  renderRoadmapAndAchievements();
   renderGePulseAndFlips();
-  sync3DCharacter();
 }
 
 function initUI() {
   loadLocal();
-
-  // Initialize Three.js 3D OSRS Character
-  const canvas = document.getElementById("osrs3dCanvas");
-  if (canvas) {
-    viewer = new OSRSCharacterViewer(canvas);
-  }
 
   // Tab switching
   document.querySelectorAll(".tab-btn").forEach((btn) => {
@@ -565,54 +637,100 @@ function initUI() {
       document.querySelectorAll(".tab-panel").forEach((p) => p.classList.remove("active"));
       btn.classList.add("active");
       document.getElementById(btn.dataset.tab).classList.add("active");
-      if (btn.dataset.tab === "tab-character" && viewer) viewer._resize();
+      if (btn.dataset.tab === "tab-gear" && viewer) viewer._resize();
     };
   });
 
-  // 3D Camera & Preset controls
-  document.getElementById("camHeroBtn").onclick = () => viewer?.setCameraPreset("hero");
-  document.getElementById("camFrontBtn").onclick = () => viewer?.setCameraPreset("front");
-  document.getElementById("camCapeBtn").onclick = () => viewer?.setCameraPreset("cape");
-  document.getElementById("camSpinBtn").onclick = (e) => {
-    const on = viewer?.toggleAutoRotate();
-    e.target.textContent = on ? "Spin: ON" : "Spin: OFF";
+  // Character view toggle: Authentic 11-Slot Paperdoll vs 3D Model Viewer
+  document.querySelectorAll(".view-toggle-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".view-toggle-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      state.charView = btn.dataset.view;
+      document.getElementById("paperdollBox").style.display = state.charView === "paperdoll" ? "block" : "none";
+      document.getElementById("viewer3dBox").style.display = state.charView === "3d" ? "block" : "none";
+      if (state.charView === "3d") {
+        if (!viewer) {
+          viewer = new OSRSCharacterViewer(document.getElementById("osrs3dCanvas"));
+        }
+        viewer._resize();
+        renderPaperdollAnd3D();
+      }
+    };
+  });
+
+  // Custom RuneLite .OBJ / .GLTF 3D model upload
+  const fileInp = document.getElementById("modelFileInput");
+  document.getElementById("loadModelBtn").onclick = () => fileInp.click();
+  fileInp.addEventListener("change", async (e) => {
+    const f = e.target.files?.[0];
+    if (!f) return;
+    if (!viewer) viewer = new OSRSCharacterViewer(document.getElementById("osrs3dCanvas"));
+    try {
+      const name = await viewer.loadCustomModelFile(f);
+      document.getElementById("modelStatusText").textContent = "Loaded real RuneLite 3D model: " + name;
+      document.getElementById("resetModelBtn").style.display = "inline-block";
+    } catch (err) {
+      document.getElementById("modelStatusText").textContent = err.message;
+    }
+  });
+  document.getElementById("resetModelBtn").onclick = () => {
+    viewer?.clearCustomModel();
+    document.getElementById("modelStatusText").textContent = "Drag to spin 360° or load your RuneLite .OBJ / .GLTF model";
+    document.getElementById("resetModelBtn").style.display = "none";
+    renderPaperdollAnd3D();
   };
 
+  // Gear presets
   document.querySelectorAll(".preset-btn").forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll(".preset-btn").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
-      state.preset3d = btn.dataset.preset;
+      state.presetGear = btn.dataset.preset;
       state.previewNext = false;
-      sync3DCharacter();
+      renderPaperdollAnd3D();
+      renderBossDps();
     };
   });
 
-  // Hiscores & Share buttons
-  document.getElementById("fetchBtn").onclick = () => fetchHiscores(document.getElementById("rsnInput").value);
+  // Boss DPS selector
+  const bossSel = document.getElementById("bossSelect");
+  bossSel.innerHTML = BOSSES.map((b) => `<option value="${b.id}">${b.name}</option>`).join("");
+  bossSel.addEventListener("change", (e) => {
+    state.selectedBoss = e.target.value;
+    renderBossDps();
+  });
+
+  // Stats drawer toggle (keeps UI super clean!)
+  document.getElementById("toggleStatsBtn").onclick = (e) => {
+    const box = document.getElementById("statsDrawer");
+    const open = box.style.display === "none";
+    box.style.display = open ? "block" : "none";
+    e.target.textContent = open ? "Hide Manual Stats" : "Edit Stats & Cash";
+  };
+
+  // Sync & Share
+  document.getElementById("fetchBtn").onclick = () => fetchAccount(document.getElementById("rsnInput").value);
   document.getElementById("rsnInput").addEventListener("keydown", (e) => {
-    if (e.key === "Enter") fetchHiscores(e.target.value);
+    if (e.key === "Enter") fetchAccount(e.target.value);
   });
   document.getElementById("shareBtn").onclick = async () => {
     const url = new URL(window.location.href);
     if (state.rsn) url.searchParams.set("rsn", state.rsn);
     try {
       await navigator.clipboard.writeText(url.toString());
-      document.getElementById("hiscoreStatus").textContent = "Shareable roadmap link copied to clipboard!";
+      document.getElementById("hiscoreStatus").textContent = "Shareable link copied to clipboard!";
       document.getElementById("hiscoreStatus").style.color = "var(--yellow)";
     } catch (_) {}
   };
 
-  // Manual stat & budget inputs
   for (const k of ["attack", "strength", "defence", "ranged", "prayer", "magic", "slayer", "construction"]) {
     const inp = document.getElementById("stat_" + k);
-    if (inp) {
-      inp.addEventListener("input", () => {
-        state.skills[k] = Math.max(1, Math.min(99, Number(inp.value) || 1));
-        saveLocal();
-        renderAll();
-      });
-    }
+    if (inp) inp.addEventListener("input", () => {
+      state.skills[k] = Math.max(1, Math.min(99, Number(inp.value) || 1));
+      saveLocal();
+      renderAll();
+    });
   }
   document.getElementById("cashInput").addEventListener("input", (e) => {
     state.cashM = Math.max(0, Number(e.target.value) || 0);
@@ -625,7 +743,6 @@ function initUI() {
     renderAll();
   });
 
-  // Upgrade & Achievement filters
   document.querySelectorAll(".style-pill").forEach((btn) => {
     btn.onclick = () => {
       document.querySelectorAll(".style-pill").forEach((b) => b.classList.remove("active"));
@@ -639,22 +756,19 @@ function initUI() {
       document.querySelectorAll(".ach-pill").forEach((b) => b.classList.remove("active"));
       btn.classList.add("active");
       state.achFilter = btn.dataset.ach;
-      renderAchievements();
+      renderRoadmapAndAchievements();
     };
   });
-
-  // GE Flip filters
   ["flipSearch", "flipBudget", "flipSort"].forEach((id) => {
     const el = document.getElementById(id);
     if (el) el.addEventListener("input", renderGePulseAndFlips);
   });
 
-  // Check ?rsn= query parameter on load
   const params = new URLSearchParams(window.location.search);
   const urlRsn = params.get("rsn");
   if (urlRsn) {
     document.getElementById("rsnInput").value = urlRsn;
-    fetchHiscores(urlRsn);
+    fetchAccount(urlRsn);
   } else if (state.rsn) {
     document.getElementById("rsnInput").value = state.rsn;
   }
