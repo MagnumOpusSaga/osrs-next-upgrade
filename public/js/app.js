@@ -3,6 +3,21 @@ import { BOSSES, GEAR_STATS, sumEquipmentBonuses, calculateBossDps } from "./dps
 
 const WIKI_BASE = "https://oldschool.runescape.wiki/images/";
 const STORAGE_KEY = "osrs_next_upgrade_state_v4";
+const MODEL_STORAGE_KEY = "osrs_custom_3d_model_v1";
+
+const SLOT_CYCLE = {
+  head: ["neitiznot", "slayhelm", "crystal_h"],
+  cape: ["default_c", "firecape", "assembler", "inferno"],
+  neck: ["fury", "occult", "anguish"],
+  weapon: ["d_scim", "whip", "fang", "blowpipe", "bowfa", "tbow", "shadow"],
+  body: ["default_b", "torso", "bandos", "crystal_b", "ancestral_b"],
+  offhand: ["ddef", "none"],
+  legs: ["default_l", "tassets", "crystal_l", "ancestral_l"],
+  hands: ["bgloves", "ferocious"],
+  boots: ["dboots"],
+  ring: ["berserker", "lightbearer"],
+  ammo: ["blessing"]
+};
 
 const state = {
   rsn: "",
@@ -14,6 +29,7 @@ const state = {
   charView: "paperdoll", // "paperdoll" | "3d"
   previewNext: false,
   presetGear: "owned",
+  customSlots: {},
   skills: {
     attack: 75, strength: 80, defence: 72, ranged: 78, prayer: 70, magic: 76, hitpoints: 78,
     slayer: 68, construction: 65, agility: 66, smithing: 65, mining: 64, herblore: 60,
@@ -82,7 +98,8 @@ function saveLocal() {
       cashM: state.cashM,
       skills: state.skills,
       bossKcs: state.bossKcs,
-      owned: Array.from(state.owned)
+      owned: Array.from(state.owned),
+      customSlots: state.customSlots
     }));
   } catch (_) {}
 }
@@ -98,6 +115,7 @@ function loadLocal() {
     if (d.skills) state.skills = { ...state.skills, ...d.skills };
     if (d.bossKcs) state.bossKcs = d.bossKcs;
     if (Array.isArray(d.owned)) state.owned = new Set(d.owned);
+    if (d.customSlots) state.customSlots = d.customSlots;
   } catch (_) {}
 }
 
@@ -173,6 +191,9 @@ function buildEquipment(includeUpgradeId = null) {
     eq.neck = GEAR_STATS.occult;
   }
   if (active.has("tbow")) eq.weapon = GEAR_STATS.tbow;
+  for (const [slotKey, gearKey] of Object.entries(state.customSlots || {})) {
+    if (GEAR_STATS[gearKey]) eq[slotKey] = GEAR_STATS[gearKey];
+  }
   if (eq.weapon.twoHand) eq.offhand = GEAR_STATS.none;
 
   return eq;
@@ -193,13 +214,25 @@ function renderPaperdollAnd3D() {
     const el = document.getElementById("slot_" + key);
     if (!el) continue;
     const item = eq[key];
+    el.style.cursor = "pointer";
     if (item && item.icon) {
-      el.innerHTML = `<img src="${WIKI_BASE}${item.icon}" alt="${item.name}" title="${item.name}" onerror="this.style.opacity=0.2" />`;
-      el.title = `${label}: ${item.name}`;
+      el.innerHTML = `<img src="${WIKI_BASE}${item.icon}" alt="${item.name}" title="${item.name} (Click to swap)" onerror="this.style.opacity=0.2" />`;
+      el.title = `${label}: ${item.name} (Click to change)`;
     } else {
       el.innerHTML = `<span class="slot-empty">${label}</span>`;
-      el.title = `${label}: Empty`;
+      el.title = `${label}: Empty (Click to equip)`;
     }
+    el.onclick = () => {
+      const opts = SLOT_CYCLE[key];
+      if (!opts || opts.length < 2) return;
+      const curKey = Object.keys(GEAR_STATS).find((k) => GEAR_STATS[k] === eq[key]) || opts[0];
+      const nextKey = opts[(opts.indexOf(curKey) + 1) % opts.length];
+      state.presetGear = "owned";
+      state.customSlots[key] = nextKey;
+      saveLocal();
+      renderPaperdollAnd3D();
+      renderBossDps();
+    };
   }
 
   // Render equipment stats summary
@@ -710,8 +743,17 @@ function initUI() {
     if (!f) return;
     try {
       const v = await ensure3DViewer();
-      const name = await v.loadCustomModelFile(f);
-      document.getElementById("modelStatusText").textContent = "Loaded RuneLite 3D model: " + name;
+      const ext = f.name.split(".").pop().toLowerCase();
+      if ((ext === "obj" || ext === "ply") && f.size < 1_500_000) {
+        const text = await f.text();
+        await v.loadCustomModelText(text, f.name);
+        try {
+          localStorage.setItem(MODEL_STORAGE_KEY, JSON.stringify({ name: f.name, text }));
+        } catch (_) {}
+      } else {
+        await v.loadCustomModelFile(f);
+      }
+      document.getElementById("modelStatusText").textContent = "Saved & loaded 3D model: " + f.name;
       document.getElementById("resetModelBtn").style.display = "inline-block";
     } catch (err) {
       document.getElementById("modelStatusText").textContent = err.message;
@@ -735,10 +777,31 @@ function initUI() {
   }
   document.getElementById("resetModelBtn").onclick = () => {
     viewer?.clearCustomModel();
-    document.getElementById("modelStatusText").textContent = "Drag to spin 360° or load your RuneLite .OBJ / .GLTF model";
+    try { localStorage.removeItem(MODEL_STORAGE_KEY); } catch (_) {}
+    document.getElementById("modelStatusText").textContent = "Drag to spin 360° or drop your .OBJ / .PLY file from RuneLite Model Exporter!";
     document.getElementById("resetModelBtn").style.display = "none";
     renderPaperdollAnd3D();
   };
+
+  // Auto-restore saved 3D model from localStorage if user previously dropped one!
+  try {
+    const savedModel = localStorage.getItem(MODEL_STORAGE_KEY);
+    if (savedModel) {
+      const parsed = JSON.parse(savedModel);
+      if (parsed?.name && parsed?.text) {
+        document.querySelectorAll(".view-toggle-btn").forEach((b) => b.classList.toggle("active", b.dataset.view === "3d"));
+        state.charView = "3d";
+        document.getElementById("paperdollBox").style.display = "none";
+        document.getElementById("viewer3dBox").style.display = "block";
+        ensure3DViewer().then(async (v) => {
+          await v.loadCustomModelText(parsed.text, parsed.name);
+          v._resize();
+          document.getElementById("modelStatusText").textContent = "Restored saved 3D model: " + parsed.name;
+          document.getElementById("resetModelBtn").style.display = "inline-block";
+        }).catch(() => {});
+      }
+    }
+  } catch (_) {}
 
   // Gear presets
   document.querySelectorAll(".preset-btn").forEach((btn) => {
