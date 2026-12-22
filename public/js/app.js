@@ -1052,9 +1052,9 @@ function renderAccountDna() {
       <strong>${dna.crown.name} (${dna.crown.lv})</strong>
       <span>${dna.crownSharePct.toFixed(1)}% of your entire account XP lives in this one skill.</span>
     </div>
-    <div class="goal-box" style="border-color:var(--red);">
-      <small style="color:var(--red);">Secret Shame Skill</small>
-      <strong style="color:var(--red);">${dna.shame.name} (${dna.shame.lv})</strong>
+    <div class="goal-box" style="border-color:var(--orange);">
+      <small style="color:var(--orange);">Most Neglected Skill</small>
+      <strong style="color:var(--orange);">${dna.shame.name} (${dna.shame.lv})</strong>
       <span>${dna.shameNote}</span>
     </div>
     <div class="goal-box">
@@ -1110,8 +1110,8 @@ function renderAccountDna() {
   if (copyBtn) {
     copyBtn.onclick = () => {
       navigator.clipboard?.writeText(dna.discordText);
-      copyBtn.textContent = "Copied Roast!";
-      setTimeout(() => { copyBtn.textContent = "Copy Roast for Discord"; }, 1800);
+      copyBtn.textContent = "Copied DNA!";
+      setTimeout(() => { copyBtn.textContent = "Copy DNA for Discord"; }, 1800);
     };
   }
 }

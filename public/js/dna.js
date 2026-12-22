@@ -93,59 +93,49 @@ export function analyzeAccountDna(state, summary) {
   let badgeColor = "var(--yellow)";
 
   if (summary.total >= 2277) {
-    archetype = "Certified Maxed Legend";
-    roast = "You actually beat the tutorial. Now you can finally play the game (or touch grass).";
+    archetype = "Maxed Legend";
+    roast = "All 23 skills at 99. Your account has officially reached endgame status.";
     badgeColor = "var(--green)";
   } else if (summary.raidKcs >= 100 || summary.totalBossKc >= 2500) {
     archetype = "PvM Boss Hunter";
-    roast = agil < 75 || rc < 70
-      ? `Allergic to ${shame.name} (${shame.lv}), lives inside raid chambers. ${summary.totalBossKc.toLocaleString()} boss kills don't lie.`
-      : `A genuine endgame menace with ${summary.totalBossKc.toLocaleString()} boss kills and ${summary.raidKcs.toLocaleString()} raids.`;
+    roast = `${summary.totalBossKc.toLocaleString()} total boss kills and ${summary.raidKcs.toLocaleString()} raids logged. Clearly built for PvM.`;
     badgeColor = "var(--orange)";
   } else if (fm >= 99 && summary.total < 1850) {
-    archetype = "Wintertodt Survivor";
-    roast = "Why flee? You rushed 99 Firemaking at Wintertodt before even finishing your mid-game quest cape.";
+    archetype = "Wintertodt Veteran";
+    roast = "99 Firemaking locked in early, giving this account a classic Wintertodt head start.";
     badgeColor = "var(--red)";
   } else if (slay >= 85 && rc <= 65) {
-    archetype = "Slayer Chad, Runecrafting Phobic";
-    roast = `You'd rather slay 10,000 gargoyles than craft one more nature rune. Tears of Guthix is carrying ${shame.name} (${shame.lv}).`;
+    archetype = "Slayer Specialist";
+    roast = `Heavy focus on Slayer (${slay}) and combat, while ${shame.name} (${shame.lv}) stays on the back burner.`;
     badgeColor = "var(--orange)";
   } else if (farm >= 90 && crown.key === "farming") {
-    archetype = "Herb Run Addict";
-    roast = "Your phone alarm goes off every 80 minutes for herb runs and birdhouse timers.";
+    archetype = "Master Farmer";
+    roast = `Farming (${farm}) leads your entire account XP. Consistent herb and tree runs are paying off.`;
     badgeColor = "var(--green)";
   } else if (summary.combat >= 110 && summary.total < 1650) {
-    archetype = "NMZ Combat Warrior";
-    roast = "High combat stats, suspiciously quiet skilling tab. We know what you did in Nightmare Zone.";
+    archetype = "Combat-Focused Account";
+    roast = `Combat level ${summary.combat} is way ahead of your skilling stats, ready to push bossing and quests.`;
     badgeColor = "var(--red)";
   } else if (summary.total >= 1900) {
     archetype = "Gielinor Completionist";
-    roast = `Base stats looking clean, though ${shame.name} (${shame.lv}) is still begging for attention.`;
+    roast = `Well-rounded ${summary.total.toLocaleString()} total level across the board, with ${shame.name} (${shame.lv}) as the next base-level target.`;
     badgeColor = "var(--blue)";
   } else {
-    archetype = "Rising Scaper";
-    roast = `Strong foundation! Level-wise you're ${levelPct.toFixed(0)}% maxed, but XP-wise you're ${xpPctToMax.toFixed(1)}% of the way there.`;
+    archetype = "Rising Adventurer";
+    roast = `Level-wise you are ${levelPct.toFixed(0)}% maxed, while real XP progress to 2,277 is ${xpPctToMax.toFixed(1)}%.`;
     badgeColor = "var(--yellow)";
   }
 
-  // Secret shame funny note
-  const shameNote = shame.key === "runecrafting"
-    ? "Tears of Guthix is doing 100% of the heavy lifting here."
-    : shame.key === "agility"
-      ? "Rooftop laps are clearly not your favorite hobby."
-      : shame.key === "hunter"
-        ? "Time to remember birdhouse runs exist."
-        : `Your most neglected skill at level ${shame.lv} (${fmtXp(shame.xp)}).`;
+  const shameNote = `Lowest skill on the account at level ${shame.lv} (${fmtXp(shame.xp)}).`;
 
   const displayName = state.rsn || "Your Account";
   const discordText = [
-    `**${displayName} — OSRS Account DNA**`,
-    `Archetype: **${archetype}**`,
+    `**${displayName} | OSRS Account DNA**`,
+    `Profile: **${archetype}**`,
     `Level Progress: ${summary.total}/2,277 (${levelPct.toFixed(1)}%) | Real XP to Max: **${xpPctToMax.toFixed(1)}%**`,
     `Total XP: ${fmtXp(totalXp)} (${zezimaPct.toFixed(2)}% of Zezima's 1B XP)`,
-    `Crown Jewel: **${crown.name} ${crown.lv}** (${crownSharePct.toFixed(1)}% of all XP) | Secret Shame: **${shame.name} ${shame.lv}**`,
+    `Top Skill: **${crown.name} ${crown.lv}** (${crownSharePct.toFixed(1)}% of all XP) | Lowest Skill: **${shame.name} ${shame.lv}**`,
     topBoss ? `Top Boss: **${topBoss.name}** (${topBoss.kc.toLocaleString()} KC)` : `Boss KCs: ${summary.totalBossKc.toLocaleString()}`,
-    `Roast: *"${roast}"*`,
     `Check yours free: https://nextosrsupgrade.com`
   ].join("\n");
 
