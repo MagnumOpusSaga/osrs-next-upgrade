@@ -829,85 +829,8 @@
     }
   }
   </script>
+  <script type="module" src="/js/pals.js"></script>
   <script type="module" src="/js/app.js"></script>
 
-  <!-- Subtle Peeking "Noob Explores" Mascot Easter Egg -->
-  <style>
-    .noob-peeker {
-      position: fixed;
-      right: 18px;
-      bottom: -82px;
-      z-index: 40;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-end;
-      cursor: pointer;
-      transition: bottom 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-      user-select: none;
-    }
-    .noob-peeker.peeking { bottom: -38px; }
-    .noob-peeker:hover, .noob-peeker.open { bottom: -6px; }
-    .noob-peeker img {
-      width: 72px;
-      height: auto;
-      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.65));
-      transition: transform 0.2s ease;
-    }
-    .noob-peeker:hover img { transform: translateY(-3px) rotate(-3deg); }
-    .noob-bubble {
-      background: rgba(20, 17, 13, 0.94);
-      border: 1px solid var(--orange);
-      color: var(--yellow);
-      font-family: Georgia, serif;
-      font-size: 0.74rem;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 6px;
-      margin-bottom: 4px;
-      white-space: nowrap;
-      opacity: 0;
-      pointer-events: none;
-      transform: translateY(6px);
-      transition: opacity 0.2s ease, transform 0.2s ease;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.6);
-    }
-    .noob-peeker.open .noob-bubble, .noob-peeker:hover .noob-bubble {
-      opacity: 1;
-      transform: translateY(0);
-    }
-    @media (max-width: 640px) { .noob-peeker { right: 8px; } .noob-peeker img { width: 58px; } }
-  </style>
-  <div id="noobPeeker" class="noob-peeker" title="Noob Explores OSRS">
-    <div id="noobBubble" class="noob-bubble">Buying GF 10k</div>
-    <img src="/img/noob-mascot.png" alt="Noob Explores Mascot" />
-  </div>
-  <script>
-    (function () {
-      const el = document.getElementById("noobPeeker");
-      const bub = document.getElementById("noobBubble");
-      if (!el || !bub) return;
-      const lines = [
-        "Buying GF 10k",
-        "92 is halfway to 99",
-        "Zero XP waste",
-        "Need 70 Agility for that wall",
-        "Still AFKing Gemstone Crab",
-        "Noob Explores OSRS"
-      ];
-      let idx = 0;
-      const peekOnce = () => {
-        if (el.classList.contains("open")) return;
-        el.classList.add("peeking");
-        setTimeout(() => el.classList.remove("peeking"), 5200);
-      };
-      setTimeout(peekOnce, 4500);
-      setInterval(peekOnce, 24000);
-      el.addEventListener("click", () => {
-        idx = (idx + 1) % lines.length;
-        bub.textContent = lines[idx];
-        el.classList.toggle("open");
-      });
-    })();
-  </script>
 </body>
 </html>

@@ -1015,6 +1015,7 @@ async function fetchAccount(rsn) {
     statusEl.textContent = `Synced ${state.rsn}${wikiNote}`;
     statusEl.style.color = "var(--green)";
     saveLocal();
+    window.dispatchEvent(new CustomEvent("account-synced", { detail: { rsn: state.rsn, skills: { ...state.skills }, bossKcs: state.bossKcs, wikiSync: state.wikiSync } }));
     document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
     document.getElementById("rsnInput").value = "Woox";
     fetchAccount("Woox");
