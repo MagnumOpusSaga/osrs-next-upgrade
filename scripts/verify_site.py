@@ -33,7 +33,7 @@ def main() -> int:
             errors.append(f"Missing or empty: {rel}")
 
     idx = (ROOT / "index.html").read_text(encoding="utf-8") if (ROOT / "index.html").exists() else ""
-    for needle in ("ca-pub-1421922359984193", "Not affiliated with Jagex", "/privacy.html", "importmap"):
+    for needle in ("Fan Content Policy", "Not affiliated with Jagex", "/privacy.html", "importmap"):
         if needle not in idx:
             errors.append(f"index.html missing required marker: {needle}")
 
