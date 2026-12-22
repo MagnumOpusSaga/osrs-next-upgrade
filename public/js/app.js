@@ -1,6 +1,14 @@
 import { SKILL_LIST, UPGRADES, QUESTS, FIRST_KILLS, ACHIEVEMENTS } from "./data.js";
 import { BOSSES, GEAR_STATS, sumEquipmentBonuses, calculateBossDps } from "./dps.js";
 import { analyzeAccountDna } from "./dna.js";
+import {
+  ALL_23_SKILLS,
+  getSkillLevel,
+  getSkillDetail,
+  getPersonalizedAfkFeed,
+  getPersonalizedMoneyFeed,
+  getPersonalizedQuestFeed
+} from "./training-guide.js";
 
 function bufToBase64(buf) {
   const bytes = new Uint8Array(buf);
@@ -1116,11 +1124,188 @@ function renderAccountDna() {
   }
 }
 
+const MANUAL_QUESTS_KEY = "osrs_manual_quests_v1";
+let manualQuests = new Set();
+let activeTrainingMode = "afk";
+let selectedGuideSkill = "strength";
+
+function loadManualQuests() {
+  try {
+    const raw = localStorage.getItem(MANUAL_QUESTS_KEY);
+    if (raw) manualQuests = new Set(JSON.parse(raw));
+  } catch (_) {}
+}
+
+function toggleManualQuest(qName) {
+  if (!qName) return;
+  if (manualQuests.has(qName)) manualQuests.delete(qName);
+  else manualQuests.add(qName);
+  try { localStorage.setItem(MANUAL_QUESTS_KEY, JSON.stringify([...manualQuests])); } catch (_) {}
+  renderTrainingGuide();
+}
+
+function renderTrainingGuide() {
+  const hero = document.getElementById("trainingHeroBanner");
+  const dyn = document.getElementById("trainingDynamicArea");
+  const skGrid = document.getElementById("skillPickerGrid");
+  const skBox = document.getElementById("skillDetailBox");
+  if (!hero || !dyn || !skGrid || !skBox) return;
+
+  const afkFeed = getPersonalizedAfkFeed(state, manualQuests);
+  const gpFeed = getPersonalizedMoneyFeed(state, manualQuests);
+  const qFeed = getPersonalizedQuestFeed(state, manualQuests);
+
+  const topAfk = afkFeed.find((x) => x.fullyUnlocked) || afkFeed[0];
+  const topGp = gpFeed.find((x) => x.fullyUnlocked) || gpFeed[0];
+  const topQuest = qFeed.find((x) => !x.done);
+  const nameTag = state.rsn ? state.rsn.toUpperCase() : "YOUR ACCOUNT";
+
+  hero.innerHTML = `
+    <div style="flex:1;min-width:240px;">
+      <div class="hero-kicker">PERSONALIZED ACTION PLAN &bull; ${nameTag}</div>
+      <div class="hero-title" style="font-size:1.18rem;">
+        Best AFK: <span style="color:var(--green);">${topAfk ? topAfk.title : "Gemstone Crab"}</span>
+      </div>
+      <p class="hero-why" style="font-size:0.9rem;margin-bottom:8px;">
+        Top Money Maker: <strong style="color:var(--yellow);">${topGp ? `${topGp.title} (${topGp.gpHr})` : "Herb Runs"}</strong>.
+        ${topQuest ? `Highest-impact next quest: <strong style="color:var(--orange);">${topQuest.name}</strong> (${topQuest.time}).` : "All major account unlock quests completed!"}
+      </p>
+      <div class="pill-row">
+        <span class="pill pill-green">${state.wikiSync ? `WikiSync Active (${state.wikiSync.questsDone} Quests)` : "Click 'Mark Done' on any quest below"}</span>
+        <span class="pill pill-gold">23-Skill Live Guide</span>
+      </div>
+    </div>
+  `;
+
+  if (activeTrainingMode === "afk") {
+    dyn.innerHTML = `<div class="two-col">${afkFeed.map((m) => `
+      <div class="goal-box" style="border-color:${m.fullyUnlocked ? "#2c7a4b" : "var(--orange)"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <small style="color:${m.fullyUnlocked ? "var(--green)" : "var(--orange)"};">
+            ${m.fullyUnlocked ? "UNLOCKED &bull; READY NOW" : (!m.questDone ? `LOCKED &bull; NEEDS ${m.quest.toUpperCase()}` : "LEVELS NEEDED")}
+          </small>
+          <span class="pill pill-gold" style="font-size:0.7rem;padding:2px 7px;">${m.afkTimer}</span>
+        </div>
+        <strong style="font-size:0.98rem;">${m.title}</strong>
+        <div style="font-size:0.8rem;color:var(--yellow);margin:4px 0;">${m.xpHr} &bull; ${m.gpHr} &bull; ${m.location}</div>
+        <span style="display:block;margin-bottom:8px;">${m.why}</span>
+        ${!m.questDone && m.quest ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,152,0,0.1);border:1px solid rgba(255,152,0,0.35);border-radius:4px;padding:6px 8px;">
+            <span style="font-size:0.76rem;color:var(--orange);">Do <strong>${m.quest}</strong> to unlock this spot!</span>
+            <button class="btn-secondary mark-quest-btn" data-quest="${m.quest}" style="padding:3px 8px;font-size:0.72rem;white-space:nowrap;">Mark Done</button>
+          </div>
+        ` : (m.quest && manualQuests.has(m.quest) ? `
+          <button class="btn-secondary mark-quest-btn" data-quest="${m.quest}" style="padding:2px 7px;font-size:0.7rem;">Undo ${m.quest}</button>
+        ` : "")}
+      </div>
+    `).join("")}</div>`;
+  } else if (activeTrainingMode === "gp") {
+    dyn.innerHTML = `<div class="two-col">${gpFeed.map((m) => `
+      <div class="goal-box" style="border-color:${m.fullyUnlocked ? "#2c7a4b" : "var(--bevel-l)"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <small style="color:${m.fullyUnlocked ? "var(--green)" : "var(--orange)"};">
+            ${m.type.toUpperCase()} &bull; ${m.fullyUnlocked ? "READY NOW" : (!m.questDone ? `NEEDS ${m.quest}` : `NEEDS ${m.missingSkills.map((s) => `${s.need} ${s.skill}`).join(", ")}`)}
+          </small>
+          <span class="pill pill-green" style="font-size:0.72rem;padding:2px 7px;">${m.gpHr}</span>
+        </div>
+        <strong style="font-size:0.98rem;">${m.title}</strong>
+        <div style="font-size:0.78rem;color:var(--muted);margin:3px 0;">Effort: ${m.effort}</div>
+        <span style="display:block;margin-bottom:6px;">${m.why}</span>
+        ${!m.questDone && m.quest ? `<button class="btn-secondary mark-quest-btn" data-quest="${m.quest}" style="padding:3px 8px;font-size:0.72rem;">Mark ${m.quest} Done</button>` : ""}
+      </div>
+    `).join("")}</div>`;
+  } else if (activeTrainingMode === "quests") {
+    dyn.innerHTML = `<div class="two-col">${qFeed.map((q) => `
+      <div class="goal-box" style="border-color:${q.done ? "#2c7a4b" : q.readyNow ? "var(--yellow)" : "var(--bevel-l)"};opacity:${q.done ? "0.72" : "1"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <small style="color:${q.done ? "var(--green)" : q.readyNow ? "var(--yellow)" : "var(--orange)"};">
+            ${q.done ? "COMPLETED" : q.readyNow ? "ELIGIBLE RIGHT NOW" : `MISSING ${q.missingSkills.slice(0, 3).map((s) => `${s.need} ${s.skill}`).join(", ")}`}
+          </small>
+          <span class="pill pill-gold" style="font-size:0.7rem;padding:2px 7px;">${q.time}</span>
+        </div>
+        <strong style="font-size:0.98rem;">${q.name}</strong>
+        <div style="font-size:0.78rem;color:var(--green);margin:4px 0;">Unlocks: ${q.unlocks.join(", ")}</div>
+        <span style="display:block;margin-bottom:8px;">${q.why}</span>
+        <button class="btn-secondary mark-quest-btn" data-quest="${q.name}" style="padding:3px 8px;font-size:0.72rem;">
+          ${q.done ? "Completed (Click to Undo)" : "Mark Quest Completed"}
+        </button>
+      </div>
+    `).join("")}</div>`;
+  } else {
+    dyn.innerHTML = `<div style="font-size:0.86rem;color:var(--muted);padding:4px 2px;">Select any of the 23 skills below to see your personalized Active XP, AFK and Profit training methods.</div>`;
+  }
+
+  // Interactive 23-Skill Grid
+  skGrid.innerHTML = ALL_23_SKILLS.map((sk) => {
+    const lv = getSkillLevel(state, sk);
+    const active = sk === selectedGuideSkill;
+    const label = sk.charAt(0).toUpperCase() + sk.slice(1);
+    return `
+      <button class="skill-pick-btn" data-skill="${sk}" style="
+        background:${active ? "linear-gradient(180deg,#5b4a36,#3b3023)" : "var(--inset)"};
+        border:2px solid ${active ? "var(--yellow)" : "var(--bevel-d)"};
+        border-radius:5px;padding:7px 8px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;
+        color:${active ? "var(--yellow)" : "var(--text)"};font-weight:700;font-size:0.8rem;
+      ">
+        <span>${label}</span>
+        <span style="color:${lv >= 99 ? "var(--green)" : "var(--orange)"};">${lv}</span>
+      </button>
+    `;
+  }).join("");
+
+  const detail = getSkillDetail(state, selectedGuideSkill, manualQuests);
+  const renderMethodCard = (tag, tagColor, m) => {
+    if (!m) return "";
+    return `
+      <div class="goal-box" style="border-color:${m.unlocked ? "var(--bevel-l)" : "var(--orange)"};">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:4px;">
+          <small style="color:${tagColor};">${tag}</small>
+          ${m.afk ? `<span class="pill pill-gold" style="font-size:0.7rem;padding:2px 6px;">${m.afk}</span>` : ""}
+        </div>
+        <strong style="font-size:0.96rem;">${m.title}</strong>
+        <div style="font-size:0.8rem;color:var(--yellow);margin:4px 0;">${m.xp} &bull; ${m.gp}</div>
+        <span style="display:block;margin-bottom:6px;">${m.note}</span>
+        ${m.quest && !m.unlocked ? `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(255,152,0,0.1);border:1px solid rgba(255,152,0,0.35);border-radius:4px;padding:5px 7px;">
+            <span style="font-size:0.74rem;color:var(--orange);">Unlock with quest: <strong>${m.quest}</strong></span>
+            <button class="btn-secondary mark-quest-btn" data-quest="${m.quest}" style="padding:2px 7px;font-size:0.7rem;">Mark Done</button>
+          </div>
+        ` : (m.quest ? `<div style="font-size:0.74rem;color:var(--green);">Unlocked via ${m.quest}</div>` : "")}
+      </div>
+    `;
+  };
+
+  skBox.innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;padding:8px 10px;background:var(--inset);border:1px solid var(--bevel-l);border-radius:5px;">
+      <div>
+        <strong style="font-size:1.05rem;color:var(--yellow);">${detail.name} (Level ${detail.level} / 99)</strong>
+        <div style="font-size:0.8rem;color:var(--muted);">Next major unlock: <strong style="color:var(--green);">Level ${detail.nextMilestone.level} (${detail.nextMilestone.label})</strong>${detail.nextMilestone.levelsLeft > 0 ? ` (${detail.nextMilestone.levelsLeft} levels to go)` : " (Reached!)"}</div>
+      </div>
+    </div>
+    <div class="next-goals-grid">
+      ${renderMethodCard("BEST AFK FOR YOUR LEVEL", "var(--green)", detail.afk)}
+      ${renderMethodCard("BEST ACTIVE XP/HR", "var(--orange)", detail.active)}
+      ${renderMethodCard("BEST PROFIT / GP", "var(--yellow)", detail.profit)}
+    </div>
+  `;
+
+  document.querySelectorAll(".skill-pick-btn").forEach((btn) => {
+    btn.onclick = () => {
+      selectedGuideSkill = btn.dataset.skill;
+      renderTrainingGuide();
+    };
+  });
+  document.querySelectorAll(".mark-quest-btn").forEach((btn) => {
+    btn.onclick = () => toggleManualQuest(btn.dataset.quest);
+  });
+}
+
 function renderAll() {
   renderTopBadges();
   renderUpgrades();
   renderBossDps();
   renderPaperdollAnd3D();
+  renderTrainingGuide();
   renderAccountDna();
   renderRoadmapAndAchievements();
   renderGePulseAndFlips();
@@ -1293,6 +1478,16 @@ function downloadPlayerCardPng() {
 
 function initUI() {
   loadLocal();
+  loadManualQuests();
+
+  document.querySelectorAll(".train-mode-btn").forEach((btn) => {
+    btn.onclick = () => {
+      document.querySelectorAll(".train-mode-btn").forEach((b) => b.classList.remove("active"));
+      btn.classList.add("active");
+      activeTrainingMode = btn.dataset.tmode;
+      renderTrainingGuide();
+    };
+  });
 
   // Tab switching
   document.querySelectorAll(".tab-btn").forEach((btn) => {

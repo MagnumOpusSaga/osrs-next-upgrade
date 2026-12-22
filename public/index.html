@@ -440,9 +440,10 @@
       <div class="status-line" id="hiscoreStatus">Enter your OSRS username to sync live Hiscores, Boss KCs &amp; RuneLite WikiSync Quests.</div>
     </section>
 
-    <!-- 5 Clean Tabs -->
+    <!-- 6 Clean Tabs -->
     <nav class="tabs">
       <button class="tab-btn active" data-tab="tab-gear">Gear &amp; Boss DPS</button>
+      <button class="tab-btn" data-tab="tab-training">Training &amp; GP Guide</button>
       <button class="tab-btn" data-tab="tab-dna">Account DNA</button>
       <button class="tab-btn" data-tab="tab-roadmap">Boss &amp; Quest Readiness</button>
       <button class="tab-btn" data-tab="tab-ge">2%-Tax GE Flips</button>
@@ -578,7 +579,33 @@
       </div>
     </section>
 
-    <!-- TAB 1.5: ACCOUNT DNA & HISCORES ROAST -->
+    <!-- TAB 1.2: PERSONALIZED TRAINING, AFK & GP GUIDE -->
+    <section id="tab-training" class="tab-panel">
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <h2>Personal OSRS Training, AFK &amp; Money-Making Guide</h2>
+          <div class="filter-bar" style="margin-bottom:0;">
+            <button class="filter-pill train-mode-btn active" data-tmode="afk">Best AFK Now</button>
+            <button class="filter-pill train-mode-btn" data-tmode="gp">Best GP/hr Now</button>
+            <button class="filter-pill train-mode-btn" data-tmode="quests">Next Unlock Quests</button>
+            <button class="filter-pill train-mode-btn" data-tmode="skills">All 23 Skills</button>
+          </div>
+        </div>
+        <div id="trainingHeroBanner" class="hero-card" style="margin-bottom:14px;"></div>
+        <div id="trainingDynamicArea"></div>
+      </div>
+
+      <div class="stone-card">
+        <div class="card-head">
+          <h2>Interactive 23-Skill Guide (Click Any Skill)</h2>
+          <span style="font-size:0.78rem;color:var(--muted);">Tailored to your live Hiscores levels and Quest unlocks</span>
+        </div>
+        <div id="skillPickerGrid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(122px,1fr));gap:7px;margin-bottom:14px;"></div>
+        <div id="skillDetailBox"></div>
+      </div>
+    </section>
+
+    <!-- TAB 1.5: ACCOUNT DNA -->
     <section id="tab-dna" class="tab-panel">
       <div class="stone-card" style="margin-bottom:14px;">
         <div class="card-head">
