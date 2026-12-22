@@ -683,10 +683,10 @@ function capSkill(s) {
 }
 
 export function getSkillLevel(state, skill) {
+  if (state.skills && state.skills[skill]) return Number(state.skills[skill]) || 1;
   if (state.allSkills && state.allSkills[skill] && state.allSkills[skill].level) {
-    return state.allSkills[skill].level;
+    return Number(state.allSkills[skill].level) || 1;
   }
-  if (state.stats && state.stats[skill]) return state.stats[skill];
   return 1;
 }
 
