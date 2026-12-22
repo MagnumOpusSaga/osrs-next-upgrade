@@ -440,9 +440,10 @@
       <div class="status-line" id="hiscoreStatus">Enter your OSRS username to sync live Hiscores, Boss KCs &amp; RuneLite WikiSync Quests.</div>
     </section>
 
-    <!-- 4 Clean Tabs -->
+    <!-- 5 Clean Tabs -->
     <nav class="tabs">
       <button class="tab-btn active" data-tab="tab-gear">Gear &amp; Boss DPS</button>
+      <button class="tab-btn" data-tab="tab-dna">Account DNA &amp; Roast</button>
       <button class="tab-btn" data-tab="tab-roadmap">Boss &amp; Quest Readiness</button>
       <button class="tab-btn" data-tab="tab-ge">2%-Tax GE Flips</button>
       <button class="tab-btn" data-tab="tab-plugin">RuneLite Plugin &amp; Setup</button>
@@ -574,6 +575,32 @@
 
           <div id="upgradeList"></div>
         </div>
+      </div>
+    </section>
+
+    <!-- TAB 1.5: ACCOUNT DNA & HISCORES ROAST -->
+    <section id="tab-dna" class="tab-panel">
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head">
+          <h2>OSRS Account DNA &amp; Secret Hiscores Insights</h2>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="copyDnaBtn" class="btn-osrs" style="padding:6px 12px;font-size:0.8rem;">Copy Roast for Discord</button>
+            <button id="tryZezimaBtn" class="btn-secondary" style="padding:6px 10px;font-size:0.78rem;">Sync Woox</button>
+            <button id="tryBoatyBtn" class="btn-secondary" style="padding:6px 10px;font-size:0.78rem;">Sync B0aty</button>
+          </div>
+        </div>
+        <div id="dnaHeroBox" class="hero-card" style="margin-bottom:14px;"></div>
+        <div id="dnaStatsGrid" class="next-goals-grid"></div>
+      </div>
+
+      <div class="stone-card" style="margin-bottom:14px;">
+        <div class="card-head"><h2>The &ldquo;92 Is Halfway&rdquo; Reality Check</h2></div>
+        <div id="dnaRealityBox"></div>
+      </div>
+
+      <div class="stone-card">
+        <div class="card-head"><h2>How Close Are You to OSRS Legends?</h2></div>
+        <div id="dnaLegendsBox"></div>
       </div>
     </section>
 

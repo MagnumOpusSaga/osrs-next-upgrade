@@ -1,5 +1,6 @@
 import { SKILL_LIST, UPGRADES, QUESTS, FIRST_KILLS, ACHIEVEMENTS } from "./data.js";
 import { BOSSES, GEAR_STATS, sumEquipmentBonuses, calculateBossDps } from "./dps.js";
+import { analyzeAccountDna } from "./dna.js";
 
 function bufToBase64(buf) {
   const bytes = new Uint8Array(buf);
@@ -58,6 +59,10 @@ const state = {
     firemaking: 65, cooking: 70, fishing: 64, runecrafting: 52
   },
   bossKcs: {},
+  skillXp: {},
+  totalXp: 0,
+  ehp: 0,
+  ehb: 0,
   wikiSync: null, // { questsDone, questsTotal, questsMap, combatAchievements, clogCount }
   owned: new Set(["d_scim", "neitiznot", "bgloves", "ddef", "torso", "dboots"]),
   gePrices: {},
@@ -576,12 +581,30 @@ function renderUpgrades() {
       state.owned.add(nextBest.id);
       state.previewNext = false;
       saveLocal();
-      renderAll();
+      document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
     };
     document.getElementById("heroPreviewBtn").onclick = () => {
       state.presetGear = "owned";
       state.previewNext = !state.previewNext;
-      renderAll();
+      document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
     };
   } else {
     hero.innerHTML = `<div class="hero-kicker">ALL 24 MILESTONES COMPLETE</div><h2 class="hero-title">Endgame Progression Complete!</h2>`;
@@ -613,7 +636,16 @@ function renderUpgrades() {
       else state.owned.add(id);
       state.presetGear = "owned";
       saveLocal();
-      renderAll();
+      document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
     };
   });
 }
@@ -893,7 +925,16 @@ async function fetchGeData() {
     state.gePrices = (await latestRes.json()).data || {};
     state.geMapping = await mapRes.json();
     state.geVolumes = (await hourRes.json()).data || {};
-    renderAll();
+    document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
   } catch (err) {
     console.error("GE fetch error:", err);
   }
@@ -921,9 +962,14 @@ async function fetchAccount(rsn) {
 
     state.rsn = data.displayName || clean;
     state.accountMode = (data.type && data.type !== "regular") ? "ironman" : "main";
+    state.skillXp = {};
     for (const k of SKILL_LIST) {
       if (snap.skills[k]?.level) state.skills[k] = snap.skills[k].level;
+      if (snap.skills[k]?.experience > 0) state.skillXp[k] = snap.skills[k].experience;
     }
+    state.totalXp = snap.skills.overall?.experience || 0;
+    state.ehp = Number(data.ehp) || 0;
+    state.ehb = Number(data.ehb) || 0;
     state.bossKcs = {};
     if (snap.bosses) {
       for (const [bKey, bVal] of Object.entries(snap.bosses)) {
@@ -961,10 +1007,112 @@ async function fetchAccount(rsn) {
     statusEl.textContent = `Synced ${state.rsn}${wikiNote}`;
     statusEl.style.color = "var(--green)";
     saveLocal();
-    renderAll();
+    document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
   } catch (err) {
     statusEl.textContent = `Could not sync "${clean}": ${err.message}`;
     statusEl.style.color = "var(--red)";
+  }
+}
+
+function renderAccountDna() {
+  const hero = document.getElementById("dnaHeroBox");
+  const grid = document.getElementById("dnaStatsGrid");
+  const realBox = document.getElementById("dnaRealityBox");
+  const legBox = document.getElementById("dnaLegendsBox");
+  if (!hero || !grid || !realBox || !legBox) return;
+
+  const sum = getAccountSummary();
+  const dna = analyzeAccountDna(state, sum);
+
+  hero.innerHTML = `
+    <div style="flex:1;min-width:240px;">
+      <div class="hero-kicker">ACCOUNT ARCHETYPE &bull; ${dna.displayName.toUpperCase()}</div>
+      <div class="hero-title" style="color:${dna.badgeColor};">${dna.archetype}</div>
+      <p class="hero-why" style="font-size:0.96rem;margin-bottom:8px;">&ldquo;${dna.roast}&rdquo;</p>
+      <div class="pill-row">
+        <span class="pill pill-gold">Total XP: ${dna.totalXpFmt}</span>
+        <span class="pill pill-green">Est. ~${dna.estHours.toLocaleString()} hrs (${dna.estDays} days)</span>
+        <span class="pill pill-orange">${dna.uniqueBosses} Unique Bosses Slain</span>
+      </div>
+    </div>
+  `;
+
+  grid.innerHTML = `
+    <div class="goal-box">
+      <small>Crown Jewel Skill</small>
+      <strong>${dna.crown.name} (${dna.crown.lv})</strong>
+      <span>${dna.crownSharePct.toFixed(1)}% of your entire account XP lives in this one skill.</span>
+    </div>
+    <div class="goal-box" style="border-color:var(--red);">
+      <small style="color:var(--red);">Secret Shame Skill</small>
+      <strong style="color:var(--red);">${dna.shame.name} (${dna.shame.lv})</strong>
+      <span>${dna.shameNote}</span>
+    </div>
+    <div class="goal-box">
+      <small>Real-Life Time Scale</small>
+      <strong>${dna.lotrWatches.toLocaleString()}x LOTR Trilogies</strong>
+      <span>Or enough time to fly around the Earth ${dna.flightsAroundEarth.toLocaleString()} times.</span>
+    </div>
+    <div class="goal-box">
+      <small>Boss Empire</small>
+      <strong>${dna.topBoss ? `${dna.topBoss.name} (${dna.topBoss.kc.toLocaleString()} KC)` : "No Boss KCs Yet"}</strong>
+      <span>${sum.totalBossKc.toLocaleString()} total boss kills across ${dna.uniqueBosses} bosses.</span>
+    </div>
+  `;
+
+  realBox.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <span>Total Level Progress (${sum.total.toLocaleString()} / 2,277)</span>
+        <span style="color:var(--yellow);">${dna.levelPct.toFixed(1)}%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, dna.levelPct).toFixed(1)}%;"></div></div>
+    </div>
+    <div class="progress-wrap" style="margin-bottom:6px;">
+      <div class="progress-head">
+        <span>REAL XP Progress to Max Cape (299.8M XP)</span>
+        <span style="color:var(--red);">${dna.xpPctToMax.toFixed(1)}%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.min(100, dna.xpPctToMax).toFixed(1)}%;background:linear-gradient(90deg,#ff5247,#ff981f);"></div></div>
+    </div>
+    <p style="margin:6px 0 0;font-size:0.82rem;color:var(--muted);">
+      Because OSRS XP doubles every 7 levels, level 92 is only halfway to 99. Level-wise you look <strong>${dna.levelPct.toFixed(0)}%</strong> maxed, while XP-wise you are <strong>${dna.xpPctToMax.toFixed(1)}%</strong> of the way there.
+    </p>
+  `;
+
+  legBox.innerHTML = `
+    <div class="progress-wrap">
+      <div class="progress-head">
+        <span>vs Zezima's Historic 1 Billion XP Milestone</span>
+        <span style="color:var(--yellow);">${dna.zezimaPct.toFixed(2)}% of a Zezima</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1, dna.zezimaPct).toFixed(2)}%;"></div></div>
+    </div>
+    <div class="progress-wrap" style="margin-bottom:0;">
+      <div class="progress-head">
+        <span>vs Lynx Titan's 4.6 Billion XP (200M All Skills)</span>
+        <span style="color:var(--blue);">${dna.lynxPct.toFixed(2)}% of a Lynx Titan</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" style="width:${Math.max(1, dna.lynxPct).toFixed(2)}%;background:linear-gradient(90deg,#5bc0ff,#00e676);"></div></div>
+    </div>
+  `;
+
+  const copyBtn = document.getElementById("copyDnaBtn");
+  if (copyBtn) {
+    copyBtn.onclick = () => {
+      navigator.clipboard?.writeText(dna.discordText);
+      copyBtn.textContent = "Copied Roast!";
+      setTimeout(() => { copyBtn.textContent = "Copy Roast for Discord"; }, 1800);
+    };
   }
 }
 
@@ -973,6 +1121,7 @@ function renderAll() {
   renderUpgrades();
   renderBossDps();
   renderPaperdollAnd3D();
+  renderAccountDna();
   renderRoadmapAndAchievements();
   renderGePulseAndFlips();
 }
@@ -1307,7 +1456,16 @@ function initUI() {
     if (inp) inp.addEventListener("input", () => {
       state.skills[k] = Math.max(1, Math.min(99, Number(inp.value) || 1));
       saveLocal();
-      renderAll();
+      document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
     });
   }
   document.getElementById("cashInput").addEventListener("input", (e) => {
@@ -1318,7 +1476,16 @@ function initUI() {
   document.getElementById("modeSelect").addEventListener("change", (e) => {
     state.accountMode = e.target.value;
     saveLocal();
-    renderAll();
+    document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
+
+  renderAll();
   });
 
   document.querySelectorAll(".style-pill").forEach((btn) => {
@@ -1408,6 +1575,15 @@ function initUI() {
   } else if (state.rsn) {
     document.getElementById("rsnInput").value = state.rsn;
   }
+
+  document.getElementById("tryZezimaBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "Woox";
+    fetchAccount("Woox");
+  });
+  document.getElementById("tryBoatyBtn")?.addEventListener("click", () => {
+    document.getElementById("rsnInput").value = "B0aty";
+    fetchAccount("B0aty");
+  });
 
   renderAll();
   loadAllGearCatalog();
